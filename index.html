@@ -651,14 +651,15 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             }
             return null;
         }
-        function classifyWordPriority(cleanWord, targetName) {
+         function classifyWordPriority(cleanWord, targetName) {
             var low = cleanWord.toLowerCase();
-            if (targetName && low === targetName.toLowerCase()) return 3;
+            if (targetName && low === targetName.toLowerCase()) return 4;
             var stopWords = ['le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'd', 'au', 'aux', 'en', 'sur', 'par', 'pour', 'avec', 'sans', 'si', 'sinon', 'ou', 'et', 'mais', 'est', 'sont', 'a', 'ont', 'elle', 'son', 'sa', 'ses', 'ce', 'cette', 'se', 's', 'n', 'ne', 'pas', 'que', 'qu', 'qui', 'tour', 'entre', 'compris', 'strictement', 'exactement'];
             if (stopWords.indexOf(low) !== -1) return 1;
-            if (/^[+-]?\d+€?$/.test(cleanWord) || cleanWord === 'PAIR' || cleanWord === 'IMPAIR') return 4;
-            if (cleanWord.length <= 6 && !/^\d/.test(cleanWord)) return 2;
-            return 3;
+            if (/^[+-]?\d+€?$/.test(cleanWord) || cleanWord === 'PAIR' || cleanWord === 'IMPAIR') return 5;
+            if (cleanWord.length <= 5 && !/^\d/.test(cleanWord)) return 2;
+            if (cleanWord.length <= 8 && !/^\d/.test(cleanWord)) return 3;
+            return 4;
         }
 
         function maskCoreWord(core, maskChar) {
