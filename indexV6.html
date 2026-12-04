@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mystery Stock Market</title>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 16px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .hidden { display: none !important; }
+        .container { width: 100%; max-width: 820px; }
+        .container-sm { width: 100%; max-width: 460px; }
+        .card { background-color: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+        header { text-align: center; margin: 12px 0 20px; }
+        h1 { font-size: 28px; font-weight: 900; color: #fbbf24; letter-spacing: -0.5px; }
+        .subtitle { color: #94a3b8; font-size: 14px; margin-top: 4px; }
+        label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+        input[type="text"], input[type="number"], select { width: 100%; padding: 11px; border-radius: 8px; background: #0f172a; border: 1px solid #334155; color: #fff; font-size: 14px; margin-bottom: 12px; }
+        input:focus, select:focus { outline: none; border-color: #fbbf24; }
+        .checkbox-row { display: flex; align-items: center; gap: 10px; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155; margin-bottom: 14px; cursor: pointer; }
+        .checkbox-row input { width: 18px; height: 18px; accent-color: #f59e0b; cursor: pointer; }
+        .row { display: flex; gap: 10px; }
+        .col { flex: 1; }
+        .divider { border-top: 1px solid #334155; margin: 16px 0; padding-top: 16px; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: 700; font-size: 15px; cursor: pointer; transition: 0.15s; }
+        .btn-amber { background: #f59e0b; color: #090d16; }
+        .btn-amber:hover { background: #d97706; }
+        .btn-green { background: #059669; color: #fff; }
+        .btn-green:hover { background: #047857; }
+        .btn-purple { background: #7c3aed; color: #fff; }
+        .btn-purple:hover { background: #6d28d9; }
+        .btn-gray { background: #334155; color: #fff; }
+        .btn-red { background: #dc2626; color: #fff; }
+        .btn-red:hover { background: #b91c1c; }
+        .btn-sell-all { width: auto; padding: 3px 8px; font-size: 11px; background: rgba(220, 38, 38, 0.2); border: 1px solid rgba(248, 113, 113, 0.45); color: #fca5a5; border-radius: 6px; margin-left: 6px; }
+        .btn-sell-all:hover { background: #dc2626; color: #fff; }
+
+        .room-code { font-size: 38px; font-weight: 900; color: #fbbf24; letter-spacing: 6px; text-align: center; margin: 10px 0; }
+        .lobby-list { background: #0f172a; padding: 14px; border-radius: 8px; list-style: none; color: #34d399; font-weight: 600; margin: 14px 0; }
+        .lobby-list li { padding: 4px 0; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .stat-label { font-size: 11px; text-transform: uppercase; color: #94a3b8; }
+        .stat-val { font-size: 21px; font-weight: 800; }
+        .timer-box {position: fixed;top: 12px;left: 50%;transform: translateX(-50%);z-index: 900;background: rgba(15, 23, 42, 0.92);backdrop-filter: blur(8px);-webkit-backdrop-filter: blur(8px);border: 1.5px solid #f59e0b;padding: 6px 18px;border-radius: 99px;text-align: center;box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);}
+
+        .timer-urgent { border-color: #fb7185; color: #fb7185; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+         .clue-box {background: rgba(120, 53, 15, 0.35); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 12px; padding: 16px; margin-bottom: 16px; -webkit-tap-highlight-color: transparent;-webkit-touch-callout: none;}
+
+        .clue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .clue-title { font-size: 12px; font-weight: 800; color: #fbbf24; text-transform: uppercase; }
+        .clue-text { font-size: 14px; color: #fef3c7; line-height: 1.4; }
+        .clue-secret {
+            filter: blur(7px);
+            user-select: none;
+            -webkit-user-select: none;
+            transition: filter 0.15s;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+        }
+
+        .clue-secret.revealed {
+            filter: blur(0);
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .clue-box:hover .clue-secret {
+                filter: blur(0);
+            }
+        }
+
+        .btn-rank { width: auto; padding: 6px 12px; font-size: 12px; background: #334155; color: #fbbf24; border: 1px solid #475569; border-radius: 8px; }
+        .right { text-align: right; }
+        .center { text-align: center; }
+        .c-alpha { color: #60a5fa; font-weight: 700; }
+        .c-beta { color: #34d399; font-weight: 700; }
+        .c-gamma { color: #c084fc; font-weight: 700; }
+        .c-delta { color: #fb7185; font-weight: 700; }
+        .c-epsilon { color: #fbbf24; font-weight: 700; }
+        .c-zeta { color: #22d3ee; font-weight: 700; }
+        .c-eta { color: #fb923c; font-weight: 700; }
+        .c-theta { color: #a3e635; font-weight: 700; }
+        .up { color: #34d399; }
+        .down { color: #fb7185; }
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 12px; }
+        .mini-chart-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
+        .mini-chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 13px; }
+        .point-tooltip { font-size: 11px; color: #fbbf24; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); padding: 4px 8px; border-radius: 6px; margin-bottom: 6px; min-height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+        .mini-chart-svg { width: 100%; height: 115px; display: block; touch-action: manipulation; }
+        .pt-hit { cursor: pointer; }
+        .orders-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin: 12px 0; }
+        .order-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .owned-pill { display: inline-block; margin-top: 4px; padding: 2px 8px; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.4); color: #fbbf24; border-radius: 6px; font-size: 11px; font-weight: 700; }
+        .owned-pill.short { background: rgba(251, 113, 133, 0.15); border-color: rgba(251, 113, 133, 0.4); color: #fb7185; }
+        .qty-controls { display: flex; align-items: center; gap: 8px; }
+        .qty-btn { width: 32px; height: 32px; padding: 0; background: #1e293b; color: #fff; font-size: 18px; border-radius: 6px; }
+        .qty-val { width: 28px; text-align: center; font-weight: 800; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; margin: 3px; background: #0f172a; border: 1px solid #334155; color: #94a3b8; }
+        .badge.ready { border-color: #059669; color: #34d399; background: rgba(6, 78, 59, 0.3); }
+        .rank-row { display: flex; justify-content: space-between; padding: 12px; border-radius: 8px; background: #0f172a; margin-bottom: 8px; font-weight: 700; }
+        .rank-row.winner { border: 1px solid #f59e0b; background: rgba(245, 158, 11, 0.15); }
+        .hist-table { font-size: 11px; white-space: nowrap; }
+        .hist-table th, .hist-table td { padding: 8px 6px; border-bottom: 1px solid #334155; }
+        .hist-scroll { overflow-x: auto; max-height: 300px; overflow-y: auto; }
+        .tag-mode { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: #334155; color: #e2e8f0; }
+        .bot-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; background: #0f172a; padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; }
+        .bot-row select { margin-bottom: 0; padding: 6px 10px; width: auto; font-size: 13px; }
+        .special-box { background: rgba(88, 28, 135, 0.25); border: 1px solid rgba(168, 85, 247, 0.45); border-radius: 10px; padding: 14px; margin-top: 12px; }
+        .qr-box { background: #fff; padding: 10px; border-radius: 10px; display: inline-block; margin: 10px auto; }
+        .qr-box img { display: block; width: 130px; height: 130px; }
+        .turn-overlay { position: fixed; inset: 0; background: rgba(9, 13, 22, 0.94); z-index: 999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .turn-modal { background: #1e293b; border: 2px solid #f59e0b; border-radius: 16px; padding: 24px; width: 100%; max-width: 480px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.7); }
+        .trans-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #0f172a; border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
+        .progress-bar { width: 100%; height: 6px; background: #0f172a; border-radius: 99px; overflow: hidden; margin-top: 16px; }
+        .progress-fill { height: 100%; background: #f59e0b; width: 100%; transition: width 3.4s linear; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>MYSTERY STOCK MARKET</h1>
+        <p class="subtitle">Déduisez les lois cachées. Manipulez le marché.</p>
+    </header>
+
+    <!-- ÉCRAN 1 : ACCUEIL -->
+    <div id="screen-home" class="container-sm card">
+        <label>Votre Pseudo</label>
+        <input type="text" id="player-name" placeholder="Ex: Alex">
+
+        <div class="divider">
+            <div class="row">
+                <div class="col">
+                    <label>Nombre de tours</label>
+                    <select id="total-turns">
+                        <option value="6">6 tours (Rapide)</option>
+                        <option value="8" selected>8 tours (Standard)</option>
+                        <option value="10">10 tours (Expert)</option>
+                    </select>
+                </div>
+                <div class="col">
+                    <label>Minuteur par tour</label>
+                    <select id="turn-timer">
+                        <option value="0" selected>Illimité (Manuel)</option>
+                        <option value="120">2 minutes</option>
+                        <option value="180">3 minutes</option>
+                        <option value="240">4 minutes</option>
+                        <option value="300">5 minutes</option>
+                        <option value="360">6 minutes</option>
+                        <option value="420">7 minutes</option>
+                        <option value="480">8 minutes</option>
+                        <option value="540">9 minutes</option>
+                        <option value="600">10 minutes</option>
+                    </select>
+                </div>
+            </div>
+
+            <label>Nombre de Bots (IA)</label>
+            <select id="bot-count" onchange="renderBotConfigList()">
+                <option value="0" selected>0 bot (Humains seuls)</option>
+                <option value="1">1 bot</option>
+                <option value="2">2 bots</option>
+                <option value="3">3 bots</option>
+                <option value="4">4 bots</option>
+                <option value="5">5 bots</option>
+                <option value="6">6 bots</option>
+                <option value="7">7 bots</option>
+                <option value="8">8 bots</option>
+            </select>
+
+            <div id="bot-config-container" class="hidden" style="margin-bottom:12px;"></div>
+
+            <label class="checkbox-row">
+                <input type="checkbox" id="allow-short">
+                <div>
+                    <div style="font-size:13px; color:#fff; font-weight:700;">Autoriser la vente à découvert (Short)</div>
+                    <div style="font-size:11px; color:#94a3b8; font-weight:400;">Permet de descendre jusqu'à -5 actions pour parier sur la baisse</div>
+                </div>
+            </label>
+
+            <button class="btn-amber" onclick="createRoom()">Créer un salon</button>
+        </div>
+
+        <div class="divider">
+            <label>Rejoindre une partie existante</label>
+            <div class="row">
+                <input type="text" id="room-code-input" placeholder="CODE" maxlength="4" style="text-transform:uppercase; text-align:center; font-weight:800; letter-spacing:3px; margin-bottom:0;">
+                <button class="btn-green" onclick="joinRoom()" style="width:140px;">Rejoindre</button>
+            </div>
+        </div>
+        <div class="divider" style="text-align:center;">
+            <p style="font-size:12px; color:#94a3b8; margin-bottom:6px;">Partager l'accès au jeu (Scan QR) :</p>
+            <div class="qr-box"><img id="qr-home" alt="QR Code"></div>
+        </div>
+
+    </div>
+
+    <!-- ÉCRAN 2 : SALON D'ATTENTE -->
+    <div id="screen-lobby" class="hidden container-sm card">
+        <p style="text-align:center; color:#94a3b8; font-size:13px;">Code du salon à partager :</p>
+        <div id="display-room-code" class="room-code">----</div>
+        <div style="text-align:center;">
+            <div class="qr-box"><img id="qr-lobby" alt="QR Code Salon"></div>
+        </div>
+
+        <div id="lobby-settings-summary" style="text-align:center; margin-bottom:12px;"></div>
+
+        <p style="font-size:13px; color:#cbd5e1; font-weight:600;">Participants (<span id="player-count">0</span>/15) :</p>
+        <ul id="lobby-players-list" class="lobby-list"></ul>
+
+        <div id="host-controls" class="hidden">
+            <button class="btn-amber" onclick="startGame()">Lancer la partie !</button>
+            <p style="font-size:11px; color:#94a3b8; text-align:center; margin-top:6px;">Le nombre d'entreprises s'ajustera automatiquement au total de participants.</p>
+        </div>
+        <div id="guest-wait" class="hidden" style="text-align:center; color:#94a3b8; font-size:14px;">
+            En attente que l'hôte lance la partie...
+        </div>
+    </div>
+
+    <!-- ÉCRAN 3 : PLATEAU DE JEU -->
+    <div id="screen-game" class="hidden container">
+        <div class="card top-bar">
+            <div>
+                <div class="stat-label">Tour actuel</div>
+                <div class="stat-val"><span id="current-turn">1</span> / <span id="max-turns">8</span></div>
+                <span onclick="leaveRoom()" style="font-size:11px; color:#fb7185; text-decoration:underline; cursor:pointer; display:block; margin-top:4px;">Quitter</span>
+            </div>
+            <div id="timer-display" class="timer-box hidden">
+                <div class="stat-label">Temps restant</div>
+                <div id="timer-clock" style="font-size:20px; font-weight:900; font-variant-numeric:tabular-nums;">03:00</div>
+            </div>
+            <div style="text-align:right;">
+                <div class="stat-label">Patrimoine Net</div>
+                <div class="stat-val up"><span id="total-wealth">1000</span> €</div>
+                <button class="btn-rank" onclick="toggleLiveLeaderboard()" style="margin-top:4px;">🏆 Classement</button>
+            </div>
+        </div>
+
+
+         <div id="clue-box" class="clue-box" style="cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:none;">
+            <div class="clue-header">
+                <span class="clue-title">🔒 Votre Indice Privé (Secret)</span>
+                <span style="font-size:11px; color:#fbbf24; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); padding:3px 8px; border-radius:6px; font-weight:700;">
+                    👁️ Maintenir ici
+                </span>
+            </div>
+            <p id="private-clue-text" class="clue-text clue-secret">
+                Chargement...
+            </p>
+        </div>
+
+
+        <div class="card">
+            <div class="top-bar">
+                <span class="stat-label" style="font-weight:700;">Évolution individuelle des cours</span>
+                <span style="font-size:11px; color:#64748b;">Touchez ou survolez un point</span>
+            </div>
+            <div id="charts-grid" class="charts-grid"></div>
+        </div>
+
+        <div class="card">
+            <div class="top-bar" style="margin-bottom:10px;">
+                <span class="stat-label" style="font-weight:700;">Cotation & Portefeuille Actuel</span>
+                <span id="short-badge" class="tag-mode"></span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Entreprise</th>
+                        <th class="right">Cours</th>
+                        <th class="right">Var.</th>
+                        <th class="right">Ach. / Ven.</th>
+                        <th class="right">Vos Parts</th>
+                        <th class="right">Position</th>
+                    </tr>
+                </thead>
+                <tbody id="market-table-body"></tbody>
+            </table>
+        </div>
+
+        <!-- Passage d'ordres + Manipulation unique -->
+        <div class="card">
+            <div class="top-bar">
+                <span class="stat-label" style="font-weight:700; color:#fff;">Passer vos ordres</span>
+                <span style="font-size:13px; color:#cbd5e1;">Cash dispo : <strong id="available-cash" style="color:#fbbf24;">1000</strong> €</span>
+            </div>
+            <div id="order-controls" class="orders-grid"></div>
+
+            <!-- Pouvoir unique : Manipulation de cours -->
+            <div id="manip-panel" class="special-box">
+                <div class="top-bar" style="margin-bottom:8px;">
+                    <span style="font-size:12px; font-weight:800; color:#d8b4fe; text-transform:uppercase;">⚡ Manipulation Secrète (1 fois par partie)</span>
+                    <span id="manip-status" class="tag-mode" style="background:#581c87; color:#f3e8ff;">Disponible</span>
+                </div>
+                <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">Altérez secrètement le cours final d'une entreprise à la clôture de ce tour (entre -50 € et +50 €).</p>
+                <div id="manip-controls" class="row">
+                    <select id="manip-stock" style="margin-bottom:0; flex:1.2;"></select>
+                    <input type="number" id="manip-amount" placeholder="Ex: +30 ou -25" min="-50" max="50" step="5" style="margin-bottom:0; flex:1;">
+                </div>
+            </div>
+
+            <div class="divider top-bar" style="margin-bottom:0;">
+                <span style="font-size:13px; color:#94a3b8;">Cash après ordre : <strong id="projected-cash" style="color:#fff;">1000</strong> €</span>
+                <button id="submit-order-btn" class="btn-green" onclick="submitOrders()" style="width:auto; padding:10px 24px;">Valider mes ordres</button>
+            </div>
+        </div>
+
+        <!-- Transfert d'argent entre joueurs humains -->
+        <div id="transfer-card" class="card hidden">
+            <div class="stat-label" style="font-weight:700; color:#fff; margin-bottom:8px;">💸 Transfert de Cash (Entre joueurs humains)</div>
+            <div class="row">
+                <select id="transfer-target" style="margin-bottom:0; flex:1.3;"></select>
+                <input type="number" id="transfer-amount" placeholder="Montant (€)" min="10" step="10" style="margin-bottom:0; flex:1;">
+                <button class="btn-amber" onclick="sendCash()" style="width:auto; padding:10px 18px;">Envoyer</button>
+            </div>
+            <p id="transfer-feedback" style="font-size:12px; color:#34d399; margin-top:6px;"></p>
+        </div>
+
+        <div class="card">
+            <div class="top-bar" style="margin-bottom:10px;">
+                <span class="stat-label" style="font-weight:700;">Journal du Marché (Cours, Var., Achats & Ventes)</span>
+            </div>
+            <div class="hist-scroll">
+                <table class="hist-table">
+                    <thead id="history-table-head"></thead>
+                    <tbody id="history-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="stat-label" style="font-weight:700; margin-bottom:8px;">Statut des investisseurs</div>
+            <div id="players-status-list"></div>
+        </div>
+    </div>
+
+    <!-- ÉCRAN 4 : FIN DE PARTIE -->
+    <div id="screen-end" class="hidden container card">
+        <h2 style="text-align:center; color:#fbbf24; font-weight:900; margin-bottom:6px;">CLÔTURE DÉFINITIVE DU MARCHÉ</h2>
+        <p style="text-align:center; color:#94a3b8; font-size:13px; margin-bottom:16px;">Classement final et révélation de la boîte noire</p>
+        <div id="final-leaderboard"></div>
+        <div style="background:#0f172a; padding:16px; border-radius:8px; border:1px solid #334155; margin:16px 0;">
+            <div class="clue-title" style="margin-bottom:8px;">🔓 Révélation des Lois Secrètes</div>
+            <ul id="rules-revelation" style="padding-left:18px; font-size:13px; color:#cbd5e1; line-height:1.6;"></ul>
+        </div>
+        <button class="btn-gray" onclick="location.reload()">Retour à l'accueil</button>
+    </div>
+    <!-- ÉCRAN DE TRANSITION ENTRE LES TOURS -->
+    <div id="turn-overlay" class="turn-overlay hidden">
+        <div class="turn-modal">
+            <div style="font-size:12px; font-weight:800; color:#fbbf24; text-transform:uppercase; letter-spacing:1px;">Clôture du Marché</div>
+            <h2 id="trans-title" style="font-size:24px; font-weight:900; margin:6px 0 16px; color:#fff;">Résultats du Tour 1</h2>
+            <div id="trans-summary"></div>
+            <button class="btn-amber" onclick="closeTurnTransition()" style="margin-top:16px;">Continuer vers le tour suivant ➔</button>
+        </div>
+    </div>
+
+    <!-- FENÊTRE MODALE : CLASSEMENT EN DIRECT -->
+    <div id="leaderboard-overlay" class="turn-overlay hidden">
+        <div class="turn-modal">
+            <div style="font-size:12px; font-weight:800; color:#fbbf24; text-transform:uppercase; letter-spacing:1px;">Classement en Direct</div>
+            <h2 style="font-size:22px; font-weight:900; margin:6px 0 16px; color:#fff;">🏆 Patrimoine des Investisseurs</h2>
+            <div id="live-leaderboard-list" style="max-height:320px; overflow-y:auto; text-align:left;"></div>
+            <button class="btn-gray" onclick="toggleLiveLeaderboard()" style="margin-top:16px;">Fermer</button>
+        </div>
+    </div>
+
+
+    <script>
+        var firebaseConfig = {
+            apiKey: "AIzaSyCJ75AWKHnoxA38eUpH4eEuadUkArfOV_Q",
+            authDomain: "mystery-stock-8458b.firebaseapp.com",
+            databaseURL: "https://mystery-stock-8458b-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "mystery-stock-8458b",
+            storageBucket: "mystery-stock-8458b.firebasestorage.app",
+            messagingSenderId: "575541620427",
+            appId: "1:575541620427:web:7788c50ebef612105eb54e"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        var db = firebase.database();
+
+        var ALL_STOCKS = [
+            { id: 'alpha', name: 'Alpha', sector: 'Tech', cls: 'c-alpha', hex: '#60a5fa' },
+            { id: 'beta', name: 'Bêta', sector: 'Énergie', cls: 'c-beta', hex: '#34d399' },
+            { id: 'gamma', name: 'Gamma', sector: 'Luxe', cls: 'c-gamma', hex: '#c084fc' },
+            { id: 'delta', name: 'Delta', sector: 'Santé', cls: 'c-delta', hex: '#fb7185' },
+            { id: 'epsilon', name: 'Epsilon', sector: 'Finance', cls: 'c-epsilon', hex: '#fbbf24' },
+            { id: 'zeta', name: 'Zêta', sector: 'Immo', cls: 'c-zeta', hex: '#22d3ee' },
+            { id: 'eta', name: 'Êta', sector: 'Industrie', cls: 'c-eta', hex: '#fb923c' },
+            { id: 'theta', name: 'Thêta', sector: 'IA', cls: 'c-theta', hex: '#a3e635' }
+        ];
+
+        function getActiveStocks() {
+            var count = (roomData && roomData.stockCount) ? roomData.stockCount : 4;
+            return ALL_STOCKS.slice(0, count);
+        }
+        var RULE_TEMPLATES = [
+            { id: 'r1', clue: "{NAME} ({SEC}) déteste la foule : plus elle est achetée ce tour-ci, plus elle chute.", exp: "{NAME} : +20€ - 10€ par achat (ajusté aux joueurs).", calc: function(sid, p, pd, b, s, t, sc) { return p[sid] + Math.round(20 - (b[sid] / sc) * 10); } },
+            { id: 'r2', clue: "{NAME} ({SEC}) adore la demande : chaque achat sur elle fait grimper son cours.", exp: "{NAME} : -10€ + 10€ par achat (ajusté aux joueurs).", calc: function(sid, p, pd, b, s, t, sc) { return p[sid] + Math.round(-10 + (b[sid] / sc) * 10); } },
+            { id: 'r3', clue: "{NAME} ({SEC}) évolue selon la différence nette entre ses achats et ses ventes.", exp: "{NAME} : +(Achats - Ventes) × 10€ (ajusté aux joueurs).", calc: function(sid, p, pd, b, s, t, sc) { return p[sid] + Math.round(((b[sid] - s[sid]) / sc) * 10); } },
+            { id: 'r4', clue: "{NAME} ({SEC}) récompense les vendeurs : chaque vente la fait monter, chaque achat la fait baisser.", exp: "{NAME} : +(Ventes - Achats) × 10€ (ajusté aux joueurs).", calc: function(sid, p, pd, b, s, t, sc) { return p[sid] + Math.round(((s[sid] - b[sid]) / sc) * 10); } },
+            { id: 'r5', clue: "{NAME} ({SEC}) monte de +15€ s'il n'y a eu AUCUNE vente sur elle ce tour-ci, sinon elle chute de -20€.", exp: "{NAME} : +15€ si 0 vente, sinon -20€.", calc: function(sid, p, pd, b, s) { return p[sid] + (s[sid] === 0 ? 15 : -20); } },
+            { id: 'r6', clue: "{NAME} ({SEC}) gagne +20€ uniquement si PERSONNE ne l'a achetée ce tour-ci, sinon -10€.", exp: "{NAME} : +20€ si 0 achat, sinon -10€.", calc: function(sid, p, pd, b) { return p[sid] + (b[sid] === 0 ? 20 : -10); } },
+            { id: 'r7', clue: "{NAME} ({SEC}) gagne +25€ uniquement si AUCUN ordre (ni achat, ni vente) n'a été passé sur elle.", exp: "{NAME} : +25€ si 0 ordre total sur elle, sinon -10€.", calc: function(sid, p, pd, b, s) { return p[sid] + ((b[sid] + s[sid]) === 0 ? 25 : -10); } },
+            { id: 'r8', clue: "{NAME} ({SEC}) a besoin d'action : elle gagne +20€ si au moins 3 ordres (achats+ventes) la concernent, sinon -15€.", exp: "{NAME} : +20€ si (Achats + Ventes) ≥ 3, sinon -15€.", calc: function(sid, p, pd, b, s) { return p[sid] + ((b[sid] + s[sid]) >= 3 ? 20 : -15); } },
+            { id: 'r9', clue: "{NAME} ({SEC}) adore l'équilibre : +25€ si son volume d'achats est strictement égal à son volume de ventes, sinon -10€.", exp: "{NAME} : +25€ si Achats === Ventes, sinon -10€.", calc: function(sid, p, pd, b, s) { return p[sid] + (b[sid] === s[sid] ? 25 : -10); } },
+            { id: 'r10', clue: "{NAME} ({SEC}) surchauffe vite : +15€ si elle a moins de 3 achats, mais -30€ dès 3 achats ou plus.", exp: "{NAME} : -30€ si Achats ≥ 3, sinon +15€.", calc: function(sid, p, pd, b) { return p[sid] + (b[sid] >= 3 ? -30 : 15); } },
+            { id: 'r11', clue: "{NAME} ({SEC}) panique facilement : -30€ dès qu'au moins 2 actions sont vendues sur elle, sinon +15€.", exp: "{NAME} : -30€ si Ventes ≥ 2, sinon +15€.", calc: function(sid, p, pd, b, s) { return p[sid] + (s[sid] >= 2 ? -30 : 15); } },
+            { id: 'r12', clue: "{NAME} ({SEC}) explose de +35€ si elle reçoit au moins 4 achats dans le tour, sinon elle perd -10€.", exp: "{NAME} : +35€ si Achats ≥ 4, sinon -10€.", calc: function(sid, p, pd, b) { return p[sid] + (b[sid] >= 4 ? 35 : -10); } },
+            { id: 'r13', clue: "{NAME} ({SEC}) monte (+20€) si le nombre d'achats sur elle est PAIR (0, 2, 4...), sinon -15€.", exp: "{NAME} : +20€ si Achats pair, -15€ si impair.", calc: function(sid, p, pd, b) { return p[sid] + (b[sid] % 2 === 0 ? 20 : -15); } },
+            { id: 'r14', clue: "{NAME} ({SEC}) monte (+25€) si le nombre d'achats sur elle est IMPAIR (1, 3, 5...), sinon -15€.", exp: "{NAME} : +25€ si Achats impair, -15€ si pair.", calc: function(sid, p, pd, b) { return p[sid] + (b[sid] % 2 !== 0 ? 25 : -15); } },
+            { id: 'r15', clue: "{NAME} ({SEC}) gagne +20€ si le nombre de ventes sur elle est PAIR (0, 2, 4...), sinon -20€.", exp: "{NAME} : +20€ si Ventes pair, -20€ si impair.", calc: function(sid, p, pd, b, s) { return p[sid] + (s[sid] % 2 === 0 ? 20 : -20); } },
+            { id: 'r16', clue: "{NAME} ({SEC}) gagne +20€ si la somme (Achats + Ventes) sur elle est PAIRE, sinon -15€.", exp: "{NAME} : +20€ si (Achats + Ventes) pair, sinon -15€.", calc: function(sid, p, pd, b, s) { return p[sid] + ((b[sid] + s[sid]) % 2 === 0 ? 20 : -15); } },
+            { id: 'r17', clue: "{NAME} ({SEC}) monte de +20€ si le total des achats sur TOUT le marché est pair, sinon -15€.", exp: "{NAME} : +20€ si Total Achats du marché pair, sinon -15€.", calc: function(sid, p, pd, b, s, t, sc, act) { var tot = 0; for (var i = 0; i < act.length; i++) tot += b[act[i].id]; return p[sid] + (tot % 2 === 0 ? 20 : -15); } },
+            { id: 'r18', clue: "{NAME} ({SEC}) gagne un bonus de +25€ chaque fois que son cours actuel est un multiple de 20 (80€, 100€, 120€...), sinon -10€.", exp: "{NAME} : +25€ si cours multiple de 20, sinon -10€.", calc: function(sid, p) { return p[sid] + (p[sid] % 20 === 0 ? 25 : -10); } },
+            { id: 'r19', clue: "{NAME} ({SEC}) gagne +20€ si son cours actuel se termine par un 5 (85€, 95€, 105€...), sinon -10€.", exp: "{NAME} : +20€ si cours finit par 5, sinon -10€.", calc: function(sid, p) { return p[sid] + (p[sid] % 10 === 5 ? 20 : -10); } },
+            { id: 'r20', clue: "{NAME} ({SEC}) monte de +15€ si la somme des ventes globales du marché est IMPAIRE, sinon -15€.", exp: "{NAME} : +15€ si Total Ventes du marché impair, sinon -15€.", calc: function(sid, p, pd, b, s, t, sc, act) { var tot = 0; for (var i = 0; i < act.length; i++) tot += s[act[i].id]; return p[sid] + (tot % 2 !== 0 ? 15 : -15); } },
+            { id: 'r21', clue: "{NAME} ({SEC}) grimpe de +(10€ × numéro du tour), mais explose et retombe à 100€ dès qu'elle atteint 200€.", exp: "{NAME} : +(10€ × Tour), reset à 100€ si ≥ 200€.", calc: function(sid, p, pd, b, s, t) { var v = p[sid] + (t * 10); return v >= 200 ? 100 : v; } },
+            { id: 'r22', clue: "{NAME} ({SEC}) gagne +25€ par tour, mais subit un krach de -60€ dès que son cours dépasse 160€.", exp: "{NAME} : +25€ par tour, -60€ si cours > 160€.", calc: function(sid, p) { var v = p[sid] + 25; return v > 160 ? v - 60 : v; } },
+            { id: 'r23', clue: "{NAME} ({SEC}) gagne +20€ par tour, mais s'effondre de -50€ dès qu'elle atteint ou dépasse 140€.", exp: "{NAME} : +20€ par tour, -50€ si cours ≥ 140€.", calc: function(sid, p) { var v = p[sid] + 20; return v >= 140 ? v - 50 : v; } },
+            { id: 'r24', clue: "{NAME} ({SEC}) est attirée par 100€ : +15€ si elle est sous 100€, -15€ si elle est au-dessus (+10€ à 100€).", exp: "{NAME} : Attirée par 100€ (+/- 15€).", calc: function(sid, p) { return p[sid] + (p[sid] < 100 ? 15 : (p[sid] > 100 ? -15 : 10)); } },
+            { id: 'r25', clue: "{NAME} ({SEC}) est attirée par 120€ : +20€ si elle est sous 120€, -20€ si elle est au-dessus.", exp: "{NAME} : Attirée par 120€ (+/- 20€).", calc: function(sid, p) { return p[sid] + (p[sid] < 120 ? 20 : (p[sid] > 120 ? -20 : 5)); } },
+            { id: 'r26', clue: "{NAME} ({SEC}) a un plancher en béton : si son cours tombe sous 80€, elle rebondit de +35€, sinon elle perd -10€.", exp: "{NAME} : +35€ si cours < 80€, sinon -10€.", calc: function(sid, p) { return p[sid] + (p[sid] < 80 ? 35 : -10); } },
+            { id: 'r27', clue: "{NAME} ({SEC}) a un plafond de verre à 150€ : elle gagne +15€ tant qu'elle est sous 150€, mais perd -25€ au-dessus.", exp: "{NAME} : +15€ si cours ≤ 150€, -25€ si > 150€.", calc: function(sid, p) { return p[sid] + (p[sid] <= 150 ? 15 : -25); } },
+            { id: 'r28', clue: "{NAME} ({SEC}) stagne (0€) si son cours est entre 90€ et 110€, mais gagne +25€ dès qu'elle sort de cette zone.", exp: "{NAME} : 0€ si 90€ ≤ cours ≤ 110€, sinon +25€.", calc: function(sid, p) { return p[sid] + (p[sid] >= 90 && p[sid] <= 110 ? 0 : 25); } },
+            { id: 'r29', clue: "{NAME} ({SEC}) fait boule de neige : +10€ si son cours est ≤ 100€, mais +25€ si son cours est > 100€ (sauf si vendue : -20€).", exp: "{NAME} : -20€ si Ventes > 0, sinon +25€ (si >100€) ou +10€.", calc: function(sid, p, pd, b, s) { if (s[sid] > 0) return p[sid] - 20; return p[sid] + (p[sid] > 100 ? 25 : 10); } },
+            { id: 'r30', clue: "{NAME} ({SEC}) perd -15€ chaque tour tant qu'elle est au-dessus de 70€, mais gagne +30€ dès qu'elle est ≤ 70€.", exp: "{NAME} : +30€ si cours ≤ 70€, sinon -15€.", calc: function(sid, p) { return p[sid] + (p[sid] <= 70 ? 30 : -15); } },
+            { id: 'r31', clue: "{NAME} ({SEC}) inverse sa propre tendance : si elle a monté au tour précédent, elle baisse (-15€), sinon +20€.", exp: "{NAME} : Inverse sa variation précédente (-15€ / +20€).", calc: function(sid, p, pd) { return p[sid] + (pd[sid] >= 0 ? -15 : 20); } },
+            { id: 'r32', clue: "{NAME} ({SEC}) a une forte inertie : elle répète sa variation précédente (+10€ au T1), sauf si elle est vendue (-15€).", exp: "{NAME} : Répète sa variation précédente, ou -15€ si Ventes > 0.", calc: function(sid, p, pd, b, s, t) { if (s[sid] > 0) return p[sid] - 15; return p[sid] + (t === 1 ? 10 : pd[sid]); } },
+            { id: 'r33', clue: "{NAME} ({SEC}) monte aux tours IMPAIRS (+20€) et baisse aux tours PAIRS (-15€).", exp: "{NAME} : +20€ tours impairs, -15€ tours pairs.", calc: function(sid, p, pd, b, s, t) { return p[sid] + (t % 2 !== 0 ? 20 : -15); } },
+            { id: 'r34', clue: "{NAME} ({SEC}) baisse aux tours IMPAIRS (-15€) et monte aux tours PAIRS (+25€).", exp: "{NAME} : +25€ tours pairs, -15€ tours impairs.", calc: function(sid, p, pd, b, s, t) { return p[sid] + (t % 2 === 0 ? 25 : -15); } },
+            { id: 'r35', clue: "{NAME} ({SEC}) fait un bond de +40€ tous les 3 tours (Tours 3, 6, 9...), et perd -10€ les autres tours.", exp: "{NAME} : +40€ aux tours multiples de 3, sinon -10€.", calc: function(sid, p, pd, b, s, t) { return p[sid] + (t % 3 === 0 ? 40 : -10); } },
+            { id: 'r36', clue: "{NAME} ({SEC}) accélère à chaque tour : elle gagne +(5€ × numéro du tour) si elle a au moins 1 achat, sinon -15€.", exp: "{NAME} : +(5€ × Tour) si Achats ≥ 1, sinon -15€.", calc: function(sid, p, pd, b, s, t) { return p[sid] + (b[sid] >= 1 ? t * 5 : -15); } },
+            { id: 'r37', clue: "{NAME} ({SEC}) s'essouffle avec le temps : elle gagne +(35€ - 5€ × numéro du tour) à chaque tour.", exp: "{NAME} : +(35€ - 5€ × Tour).", calc: function(sid, p, pd, b, s, t) { return p[sid] + (35 - t * 5); } },
+            { id: 'r38', clue: "{NAME} ({SEC}) ne supporte pas une grosse hausse : si elle a gagné +20€ ou plus au tour précédent, elle chute de -25€, sinon +15€.", exp: "{NAME} : -25€ si variation précédente ≥ +20€, sinon +15€.", calc: function(sid, p, pd) { return p[sid] + (pd[sid] >= 20 ? -25 : 15); } },
+            { id: 'r39', clue: "{NAME} ({SEC}) rebondit après un coup dur : si elle a perdu -15€ ou plus au tour précédent, elle gagne +30€, sinon -10€.", exp: "{NAME} : +30€ si variation précédente ≤ -15€, sinon -10€.", calc: function(sid, p, pd) { return p[sid] + (pd[sid] <= -15 ? 30 : -10); } },
+            { id: 'r40', clue: "{NAME} ({SEC}) démarre lentement (-10€ lors des 3 premiers tours) puis explose (+25€ à partir du Tour 4).", exp: "{NAME} : -10€ aux tours 1 à 3, +25€ dès le tour 4.", calc: function(sid, p, pd, b, s, t) { return p[sid] + (t <= 3 ? -10 : 25); } },
+            { id: 'r41', clue: "{NAME} ({SEC}) s'effondre de -30€ si elle est l'entreprise la PLUS achetée du tour, sinon +15€.", exp: "{NAME} : -30€ si Achats maximum du marché, sinon +15€.", calc: function(sid, p, pd, b, s, t, sc, act) { var m = 0; for (var i = 0; i < act.length; i++) if (b[act[i].id] > m) m = b[act[i].id]; return p[sid] + ((b[sid] === m && m > 0) ? -30 : 15); } },
+            { id: 'r42', clue: "{NAME} ({SEC}) gagne +25€ uniquement si elle est l'entreprise la MOINS achetée du tour, sinon -10€.", exp: "{NAME} : +25€ si Achats minimum du marché, sinon -10€.", calc: function(sid, p, pd, b, s, t, sc, act) { var m = Infinity; for (var i = 0; i < act.length; i++) if (b[act[i].id] < m) m = b[act[i].id]; return p[sid] + (b[sid] === m ? 25 : -10); } },
+            { id: 'r43', clue: "{NAME} ({SEC}) réagit à l'entreprise la moins chère du marché : elle gagne +(105€ - prix minimum actuel).", exp: "{NAME} : +(105€ - prix le plus bas du marché).", calc: function(sid, p, pd, b, s, t, sc, act) { var m = Infinity; for (var i = 0; i < act.length; i++) if (p[act[i].id] < m) m = p[act[i].id]; return p[sid] + (105 - m); } },
+            { id: 'r44', clue: "{NAME} ({SEC}) réagit au leader du marché : elle perd -20€ si l'entreprise la plus chère dépasse 130€, sinon +15€.", exp: "{NAME} : -20€ si prix max du marché > 130€, sinon +15€.", calc: function(sid, p, pd, b, s, t, sc, act) { var m = 0; for (var i = 0; i < act.length; i++) if (p[act[i].id] > m) m = p[act[i].id]; return p[sid] + (m > 130 ? -20 : 15); } },
+            { id: 'r45', clue: "{NAME} ({SEC}) est un suiveur : elle copie exactement la variation qu'a subie Alpha au tour PRÉCÉDENT.", exp: "{NAME} : Applique la variation précédente d'Alpha (+10€ au T1).", calc: function(sid, p, pd, b, s, t) { return p[sid] + (t === 1 ? 10 : pd.alpha); } },
+            { id: 'r46', clue: "{NAME} ({SEC}) est un contrariant : elle applique exactement l'OPPOSÉ de la variation précédente d'Alpha.", exp: "{NAME} : Applique -1 × (variation précédente d'Alpha).", calc: function(sid, p, pd, b, s, t) { return p[sid] + (t === 1 ? -10 : -pd.alpha); } },
+            { id: 'r47', clue: "{NAME} ({SEC}) est une valeur refuge : elle gagne +20€ si le marché global a baissé au tour précédent, sinon -10€.", exp: "{NAME} : +20€ si somme des variations précédentes < 0, sinon -10€.", calc: function(sid, p, pd, b, s, t, sc, act) { var sum = 0; for (var i = 0; i < act.length; i++) sum += pd[act[i].id]; return p[sid] + (t > 1 && sum < 0 ? 20 : -10); } },
+            { id: 'r48', clue: "{NAME} ({SEC}) est cyclique : elle gagne +20€ si le marché global a monté au tour précédent, sinon -10€.", exp: "{NAME} : +20€ si somme des variations précédentes > 0, sinon -10€.", calc: function(sid, p, pd, b, s, t, sc, act) { var sum = 0; for (var i = 0; i < act.length; i++) sum += pd[act[i].id]; return p[sid] + (sum > 0 ? 20 : -10); } },
+            { id: 'r49', clue: "{NAME} ({SEC}) s'aligne sur la moyenne : +15€ si son cours est inférieur à la moyenne du marché, sinon -15€.", exp: "{NAME} : +15€ si cours < moyenne des entreprises, sinon -15€.", calc: function(sid, p, pd, b, s, t, sc, act) { var sum = 0; for (var i = 0; i < act.length; i++) sum += p[act[i].id]; var avg = sum / act.length; return p[sid] + (p[sid] < avg ? 15 : -15); } },
+            { id: 'r50', clue: "{NAME} ({SEC}) subit l'impôt sur la fortune : -25€ si elle est l'action la PLUS chère du marché, sinon +10€.", exp: "{NAME} : -25€ si cours maximum du marché, sinon +10€.", calc: function(sid, p, pd, b, s, t, sc, act) { var m = 0; for (var i = 0; i < act.length; i++) if (p[act[i].id] > m) m = p[act[i].id]; return p[sid] + (p[sid] === m ? -25 : 10); } }
+        ];
+
+        var BOT_NAMES = ['🤖 Bot Ada', '🤖 Bot Alan', '🤖 Bot Grace', '🤖 Bot Linus', '🤖 Bot Marie', '🤖 Bot Nikola', '🤖 Bot Rosalind', '🤖 Bot Blaise'];
+
+        function renderBotConfigList() {
+            var count = parseInt(document.getElementById('bot-count').value);
+            var container = document.getElementById('bot-config-container');
+            if (count === 0) {
+                container.classList.add('hidden');
+                container.innerHTML = '';
+                return;
+            }
+            container.classList.remove('hidden');
+            var html = '<label style="font-size:12px; color:#94a3b8;">Difficulté individuelle par Bot :</label>';
+            for (var i = 0; i < count; i++) {
+                html += '<div class="bot-row">' +
+                    '<span style="font-size:13px; font-weight:700; color:#e2e8f0;">' + BOT_NAMES[i] + '</span>' +
+                    '<select id="bot-diff-' + i + '">' +
+                        '<option value="easy">Facile</option>' +
+                        '<option value="medium" selected>Moyen</option>' +
+                        '<option value="hard">Difficile</option>' +
+                    '</select>' +
+                '</div>';
+            }
+            container.innerHTML = html;
+        }
+
+        function generateRandomRuleSet(stockCount) {
+            var indices = [];
+            for (var i = 0; i < RULE_TEMPLATES.length; i++) indices.push(i);
+            for (var j = indices.length - 1; j > 0; j--) {
+                var r = Math.floor(Math.random() * (j + 1));
+                var tmp = indices[j];
+                indices[j] = indices[r];
+                indices[r] = tmp;
+            }
+            var ruleSet = {};
+            for (var k = 0; k < stockCount; k++) ruleSet[ALL_STOCKS[k].id] = indices[k];
+            return ruleSet;
+        }
+
+        function formatRuleText(templateStr, stockObj) {
+            return templateStr.replace(/\{NAME\}/g, stockObj.name).replace(/\{SEC\}/g, stockObj.sector);
+        }
+
+        function computeNextPrices(data, totalBuys, totalSells, numPlayers, manips) {
+            var stockCount = data.stockCount || 4;
+            var activeStocks = ALL_STOCKS.slice(0, stockCount);
+            var scale = Math.max(1, numPlayers / 3);
+            var next = Object.assign({}, data.prices);
+            var ruleSet = data.ruleSet;
+
+            for (var i = 0; i < activeStocks.length; i++) {
+                var sid = activeStocks[i].id;
+                var ruleIdx = ruleSet[sid];
+                var ruleObj = RULE_TEMPLATES[ruleIdx];
+                var rawNext = ruleObj.calc(sid, data.prices, data.prevDiffs, totalBuys, totalSells, data.turn, scale, activeStocks);
+                // Application des éventuelles manipulations de cours de ce tour
+                var manipDelta = (manips && manips[sid]) ? manips[sid] : 0;
+                next[sid] = Math.max(20, rawNext + manipDelta);
+            }
+            return next;
+        }
+
+        function computeBotOrder(bot, data) {
+            var stockCount = data.stockCount || 4;
+            var activeStocks = ALL_STOCKS.slice(0, stockCount);
+            var diff = bot.difficulty || 'medium';
+            var allowShort = !!data.allowShort;
+            var minPos = allowShort ? -5 : 0;
+            var prices = data.prices;
+            var prevDiffs = data.prevDiffs || makeStockObj(0);
+            var history = data.history || new Array(prices);
+            var buyHist = data.buyHistory || new Array(makeStockObj(0));
+            var sellHist = data.sellHistory || new Array(makeStockObj(0));
+            var numPlayers = Object.keys(data.players).length;
+            var scale = Math.max(1, numPlayers / 3);
+
+            var order = makeStockObj(0);
+            var cash = bot.cash;
+            var port = Object.assign({}, bot.portfolio || makeStockObj(0));
+
+            function canExecute(sid, qty) {
+                var newPos = (port[sid] || 0) + qty;
+                if (newPos < minPos) return false;
+                var cost = qty * prices[sid];
+                var nextCash = cash - cost;
+                var shortLiab = 0;
+                for (var i = 0; i < activeStocks.length; i++) {
+                    var s = activeStocks[i].id;
+                    var pAfter = (port[s] || 0) + (s === sid ? qty : order[s]);
+                    if (pAfter < 0) shortLiab += Math.abs(pAfter) * prices[s];
+                }
+                return nextCash >= shortLiab;
+            }
+
+            function applyStep(sid, delta) {
+                if (canExecute(sid, order[sid] + delta)) {
+                    order[sid] += delta;
+                    cash -= delta * prices[sid];
+                    return true;
+                }
+                return false;
+            }
+
+            if (diff === 'easy') {
+                for (var i = 0; i < activeStocks.length; i++) {
+                    var sid = activeStocks[i].id;
+                    var r = Math.random();
+                    if (r < 0.35) applyStep(sid, 1);
+                    else if (r < 0.55) applyStep(sid, -1);
+                }
+                return order;
+            }
+
+            var knownStock = activeStocks[bot.clueIndex % activeStocks.length];
+            var plausibleRulesByStock = {};
+
+            for (var sIdx = 0; sIdx < activeStocks.length; sIdx++) {
+                var stId = activeStocks[sIdx].id;
+                if (stId === knownStock.id) {
+                    plausibleRulesByStock[stId] = [RULE_TEMPLATES[data.ruleSet[stId]]];
+                    continue;
+                }
+
+                var candidatesRules = [];
+                for (var rIdx = 0; rIdx < RULE_TEMPLATES.length; rIdx++) {
+                    var rule = RULE_TEMPLATES[rIdx];
+                    var isConsistent = true;
+
+                    for (var t = 1; t < history.length; t++) {
+                        var pastPrices = history[t - 1];
+                        var actualPrice = history[t][stId];
+                        var pastPrevDiffs = makeStockObj(0);
+                        if (t > 1) {
+                            for (var k = 0; k < activeStocks.length; k++) {
+                                var kid = activeStocks[k].id;
+                                pastPrevDiffs[kid] = history[t - 1][kid] - history[t - 2][kid];
+                            }
+                        }
+                        var pred = Math.max(20, rule.calc(stId, pastPrices, pastPrevDiffs, buyHist[t], sellHist[t], t, scale, activeStocks));
+                        if (pred !== actualPrice) {
+                            isConsistent = false;
+                            break;
+                        }
+                    }
+                    if (isConsistent) candidatesRules.push(rule);
+                }
+                plausibleRulesByStock[stId] = candidatesRules.length > 0 ? candidatesRules : RULE_TEMPLATES.slice(0, 10);
+            }
+
+            var actions = [];
+            var maxStep = diff === 'hard' ? 3 : 2;
+
+            for (var aIdx = 0; aIdx < activeStocks.length; aIdx++) {
+                var targetId = activeStocks[aIdx].id;
+                var rulesList = plausibleRulesByStock[targetId];
+                var confidence = 1 / Math.sqrt(rulesList.length);
+                if (diff === 'medium' && rulesList.length > 4 && targetId !== knownStock.id) continue;
+
+                var bestQ = 0;
+                var bestExpectedProfit = 0;
+                var avgOtherBuys = makeStockObj(Math.max(0, Math.round((numPlayers - 1) * 0.4)));
+                var avgOtherSells = makeStockObj(Math.max(0, Math.round((numPlayers - 1) * 0.2)));
+
+                for (var q = -maxStep; q <= maxStep; q++) {
+                    if (!canExecute(targetId, q)) continue;
+                    var totalPredDelta = 0;
+
+                    for (var rl = 0; rl < rulesList.length; rl++) {
+                        var simB = Object.assign({}, avgOtherBuys);
+                        var simS = Object.assign({}, avgOtherSells);
+                        if (q > 0) simB[targetId] += q;
+                        if (q < 0) simS[targetId] += Math.abs(q);
+
+                        var nextP = Math.max(20, rulesList[rl].calc(targetId, prices, prevDiffs, simB, simS, data.turn, scale, activeStocks));
+                        totalPredDelta += (nextP - prices[targetId]);
+                    }
+
+                    var avgDelta = totalPredDelta / rulesList.length;
+                    var posAfter = (port[targetId] || 0) + q;
+                    var expectedProfit = (posAfter * avgDelta) * confidence;
+
+                    if (diff === 'medium') expectedProfit += (Math.random() - 0.5) * 12;
+
+                    if (expectedProfit > bestExpectedProfit + 5) {
+                        bestExpectedProfit = expectedProfit;
+                        bestQ = q;
+                    }
+                }
+
+                if (bestQ !== 0) actions.push({ sid: targetId, qty: bestQ, score: bestExpectedProfit });
+            }
+
+            actions.sort(function(a, b) { return b.score - a.score; });
+            for (var x = 0; x < actions.length; x++) {
+                var act = actions[x];
+                var step = act.qty > 0 ? 1 : -1;
+                for (var count = 0; count < Math.abs(act.qty); count++) applyStep(act.sid, step);
+            }
+
+            return order;
+        }
+
+        var myId = localStorage.getItem('msm_myId');
+        if (!myId) {
+            myId = 'p_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('msm_myId', myId);
+        }
+        var myName = localStorage.getItem('msm_myName') || '';
+        var roomCode = localStorage.getItem('msm_roomCode') || '';
+        var isHost = localStorage.getItem('msm_isHost') === 'true';
+        var roomData = null;
+        var lastShownTurn = 0;
+        var pendingOrders = {};
+        var timerInterval = null;
+        var lastAutoSubmittedTurn = 0;
+        var lastAlertedTurn = 0;
+        var audioCtx = null;
+
+        function unlockAudio() {
+            if (!audioCtx) {
+                var AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function triggerOneMinuteAlert() {
+            // 1. Vibration sur smartphone (Android / navigateurs compatibles)
+            if (navigator.vibrate) {
+                navigator.vibrate([250, 120, 250]);
+            }
+
+            // 2. Double bip sonore synthétisé (sans fichier externe)
+            try {
+                unlockAudio();
+                if (!audioCtx) return;
+                var now = audioCtx.currentTime;
+                var freqs = [880, 1174];
+                for (var i = 0; i < freqs.length; i++) {
+                    var osc = audioCtx.createOscillator();
+                    var gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freqs[i], now + (i * 0.18));
+                    gain.gain.setValueAtTime(0.15, now + (i * 0.18));
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + (i * 0.18) + 0.15);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + (i * 0.18));
+                    osc.stop(now + (i * 0.18) + 0.16);
+                }
+            } catch (e) {}
+        }
+
+        function triggerCountdownBeep(isZero) {
+            if (navigator.vibrate) {
+                navigator.vibrate(isZero ? 450 : 100);
+            }
+
+            try {
+                unlockAudio();
+                if (!audioCtx) return;
+                var now = audioCtx.currentTime;
+                var osc = audioCtx.createOscillator();
+                var gain = audioCtx.createGain();
+
+                if (isZero) {
+                    // Son final grave et plus long à 0
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(330, now);
+                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.45);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                } else {
+                    // Bip court et sec pour 5, 4, 3, 2, 1
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987, now);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                }
+            } catch (e) {}
+        }
+        
+
+
+        function resetPendingOrders() {
+            pendingOrders = {};
+            for (var i = 0; i < ALL_STOCKS.length; i++) pendingOrders[ALL_STOCKS[i].id] = 0;
+        }
+        resetPendingOrders();
+
+        function makeStockObj(defaultVal) {
+            var obj = {};
+            for (var i = 0; i < ALL_STOCKS.length; i++) obj[ALL_STOCKS[i].id] = defaultVal;
+            return obj;
+        }
+        function saveSession() {
+            localStorage.setItem('msm_myName', myName);
+            localStorage.setItem('msm_roomCode', roomCode);
+            localStorage.setItem('msm_isHost', isHost ? 'true' : 'false');
+        }
+
+        function leaveRoom() {
+            if (!confirm("Voulez-vous vraiment quitter la partie en cours ?")) return;
+            localStorage.removeItem('msm_roomCode');
+            localStorage.removeItem('msm_isHost');
+            location.reload();
+        }
+
+        function showScreen(id) {
+            var screens = new Array('screen-home', 'screen-lobby', 'screen-game', 'screen-end');
+            for (var i = 0; i < screens.length; i++) document.getElementById(screens[i]).classList.add('hidden');
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function generateCode() {
+            var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+            var res = '';
+            for (var i = 0; i < 4; i++) res += chars.charAt(Math.floor(Math.random() * chars.length));
+            return res;
+        }
+
+        function createRoom() {
+            myName = document.getElementById('player-name').value.trim();
+            if (!myName) return alert("Entrez votre pseudo !");
+            
+            roomCode = generateCode();
+            isHost = true;
+            var maxTurns = parseInt(document.getElementById('total-turns').value);
+            var turnDuration = parseInt(document.getElementById('turn-timer').value);
+            var allowShort = document.getElementById('allow-short').checked;
+            var botCount = parseInt(document.getElementById('bot-count').value);
+
+            var playersObj = {};
+            playersObj[myId] = {
+                name: myName,
+                isBot: false,
+                cash: 1000,
+                portfolio: makeStockObj(0),
+                clueIndex: 0,
+                manipUsed: false,
+                ready: false,
+                order: null,
+                manip: null
+            };
+
+            var diffNames = { easy: 'Facile', medium: 'Moyen', hard: 'Difficile' };
+            for (var b = 0; b < botCount; b++) {
+                var botId = 'bot_' + (b + 1);
+                var bDiff = document.getElementById('bot-diff-' + b) ? document.getElementById('bot-diff-' + b).value : 'medium';
+                playersObj[botId] = {
+                    name: BOT_NAMES[b % BOT_NAMES.length] + ' (' + diffNames[bDiff] + ')',
+                    isBot: true,
+                    difficulty: bDiff,
+                    cash: 1000,
+                    portfolio: makeStockObj(0),
+                    clueIndex: 0,
+                    manipUsed: true,
+                    ready: true,
+                    order: makeStockObj(0)
+                };
+            }
+
+            var initialRoom = {
+                status: 'lobby',
+                host: myId,
+                turn: 1,
+                maxTurns: maxTurns,
+                turnDuration: turnDuration,
+                turnEndTime: 0,
+                allowShort: allowShort,
+                stockCount: 4,
+                startCash: 1000,
+                prices: makeStockObj(100),
+                history: new Array(makeStockObj(100)),
+                buyHistory: new Array(makeStockObj(0)),
+                sellHistory: new Array(makeStockObj(0)),
+                prevDiffs: makeStockObj(0),
+                lastBuys: makeStockObj(0),
+                lastSells: makeStockObj(0),
+                players: playersObj
+            };
+
+            saveSession();
+
+            db.ref('rooms/' + roomCode).set(initialRoom).then(function() {
+                listenToRoom();
+            });
+        }
+
+        function joinRoom() {
+            myName = document.getElementById('player-name').value.trim();
+            roomCode = document.getElementById('room-code-input').value.trim().toUpperCase();
+            if (!myName || roomCode.length !== 4) return alert("Entrez votre pseudo et le code à 4 lettres !");
+
+            var roomRef = db.ref('rooms/' + roomCode);
+            roomRef.once('value').then(function(snap) {
+                if (!snap.exists()) return alert("Salon introuvable !");
+                var data = snap.val();
+                if (data.status !== 'lobby') return alert("La partie a déjà commencé !");
+                var pCount = Object.keys(data.players || {}).length;
+                if (pCount >= 15) return alert("Salon complet (15 participants max) !");
+               
+            isHost = false;
+            saveSession();
+
+                roomRef.child('players/' + myId).set({
+                    name: myName,
+                    isBot: false,
+                    cash: 1000,
+                    portfolio: makeStockObj(0),
+                    clueIndex: 0,
+                    manipUsed: false,
+                    ready: false,
+                    order: null,
+                    manip: null
+                }).then(function() {
+                    listenToRoom();
+                });
+            });
+        }
+
+        function listenToRoom() {
+            db.ref('rooms/' + roomCode).on('value', function(snap) {
+                if (!snap.exists()) return;
+                roomData = snap.val();
+                render();
+
+                if (isHost && roomData.status === 'playing' && roomData.players) {
+                    var players = Object.values(roomData.players);
+                    if (players.length > 0 && players.every(function(p) { return p.ready; })) {
+                        processTurn(roomData);
+                    }
+                }
+            });
+        }
+
+
+        function startGame() {
+            if (!isHost) return;
+            var playerIds = Object.keys(roomData.players);
+            var numPlayers = playerIds.length;
+            var stockCount = Math.min(8, Math.max(4, numPlayers));
+            var startCash = stockCount >= 6 ? 1500 : 1000;
+            var ruleSet = generateRandomRuleSet(stockCount);
+
+            var tempRoom = Object.assign({}, roomData, {
+                stockCount: stockCount,
+                startCash: startCash,
+                ruleSet: ruleSet
+            });
+
+            var updates = {
+                status: 'playing',
+                stockCount: stockCount,
+                startCash: startCash,
+                ruleSet: ruleSet
+            };
+            if (roomData.turnDuration > 0) {
+                updates['turnEndTime'] = Date.now() + (roomData.turnDuration * 1000);
+            }
+
+            for (var i = 0; i < playerIds.length; i++) {
+                var pid = playerIds[i];
+                var p = roomData.players[pid];
+                var cIdx = i % stockCount;
+                updates['players/' + pid + '/clueIndex'] = cIdx;
+                updates['players/' + pid + '/cash'] = startCash;
+
+                if (p.isBot) {
+                    var botCopy = Object.assign({}, p, { cash: startCash, clueIndex: cIdx });
+                    updates['players/' + pid + '/ready'] = true;
+                    updates['players/' + pid + '/order'] = computeBotOrder(botCopy, tempRoom);
+                }
+            }
+            db.ref('rooms/' + roomCode).update(updates);
+        }
+
+        function sendCash() {
+            var me = roomData.players[myId];
+            var targetId = document.getElementById('transfer-target').value;
+            var amount = parseInt(document.getElementById('transfer-amount').value);
+            var fb = document.getElementById('transfer-feedback');
+
+            if (!targetId || !roomData.players[targetId] || roomData.players[targetId].isBot) return alert("Choisissez un joueur humain valide.");
+            if (isNaN(amount) || amount <= 0) return alert("Entrez un montant positif.");
+            if (amount > me.cash) return alert("Vous n'avez pas assez de cash disponible !");
+
+            var target = roomData.players[targetId];
+            var updates = {};
+            updates['players/' + myId + '/cash'] = me.cash - amount;
+            updates['players/' + targetId + '/cash'] = target.cash + amount;
+
+            db.ref('rooms/' + roomCode).update(updates).then(function() {
+                document.getElementById('transfer-amount').value = '';
+                fb.innerText = '✅ ' + amount + ' € envoyés à ' + target.name + ' !';
+                setTimeout(function() { fb.innerText = ''; }, 4000);
+            });
+        }
+
+        function startTimerLoop() {
+            if (timerInterval) clearInterval(timerInterval);
+            if (!roomData || roomData.status !== 'playing' || !roomData.turnDuration || roomData.turnDuration <= 0) {
+                document.getElementById('timer-display').classList.add('hidden');
+                return;
+            }
+            document.getElementById('timer-display').classList.remove('hidden');
+
+                var lastBeepedSec = -1;
+
+            timerInterval = setInterval(function() {
+                if (!roomData || roomData.status !== 'playing') { clearInterval(timerInterval); return; }
+                var remainingMs = (roomData.turnEndTime || 0) - Date.now();
+                var sec = Math.max(0, Math.ceil(remainingMs / 1000));
+                var m = Math.floor(sec / 60);
+                var s = sec % 60;
+                var clockEl = document.getElementById('timer-clock');
+                var boxEl = document.getElementById('timer-display');
+                clockEl.innerText = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+
+                if (sec <= 15) boxEl.classList.add('timer-urgent');
+                else boxEl.classList.remove('timer-urgent');
+
+                if (sec <= 60 && sec > 0 && lastAlertedTurn !== roomData.turn) {
+                    lastAlertedTurn = roomData.turn;
+                    var meCheck = roomData.players[myId];
+                    if (meCheck && !meCheck.ready) triggerOneMinuteAlert();
+                }
+                
+                if (sec <= 5 && sec !== lastBeepedSec) {
+                    lastBeepedSec = sec;
+                    var meBeep = roomData.players[myId];
+                    if (sec === 0) {
+                        triggerCountdownBeep(true);
+                    } else if (meBeep && !meBeep.ready) {
+                        triggerCountdownBeep(false);
+                    }
+                }                
+
+                if (sec === 0 && lastAutoSubmittedTurn !== roomData.turn) {
+                    lastAutoSubmittedTurn = roomData.turn;
+                    var me = roomData.players[myId];
+                    if (me && !me.ready) submitOrders();
+                    else if (isHost) forceCloseTurn();
+                }
+            }, 500);
+        }
+
+        function forceCloseTurn() {
+            if (!isHost) return;
+            db.ref('rooms/' + roomCode).once('value').then(function(snap) {
+                var data = snap.val();
+                if (data && data.status === 'playing') processTurn(data);
+            });
+        }
+
+        function showTurnTransition(closedTurn) {
+            var overlay = document.getElementById('turn-overlay');
+            var title = document.getElementById('trans-title');
+            var summary = document.getElementById('trans-summary');
+            if (!overlay || !roomData || !roomData.history) return;
+
+            var activeStocks = getActiveStocks();
+            var hist = roomData.history;
+            var curr = hist[hist.length - 1];
+            var prev = hist.length >= 2 ? hist[hist.length - 2] : curr;
+
+            title.innerText = 'Clôture du Tour ' + closedTurn;
+            summary.innerHTML = activeStocks.map(function(s) {
+                var oldP = prev[s.id];
+                var newP = curr[s.id];
+                var diff = newP - oldP;
+                var diffStr = diff > 0 ? '<span class="up">+' + diff + ' €</span>' : (diff < 0 ? '<span class="down">' + diff + ' €</span>' : '<span style="color:#94a3b8;">0 €</span>');
+                return '<div class="trans-row">' +
+                    '<span class="' + s.cls + '">' + s.name + '</span>' +
+                    '<span style="color:#94a3b8;">' + oldP + ' € ➔ <strong style="color:#fff;">' + newP + ' €</strong></span>' +
+                    '<strong style="min-width:60px; text-align:right;">' + diffStr + '</strong>' +
+                '</div>';
+            }).join('');
+
+            overlay.classList.remove('hidden');
+        }
+
+        function closeTurnTransition() {
+            var overlay = document.getElementById('turn-overlay');
+            if (overlay) overlay.classList.add('hidden');
+        }
+
+         function toggleLiveLeaderboard() {
+            var overlay = document.getElementById('leaderboard-overlay');
+            if (!overlay) return;
+            if (overlay.classList.contains('hidden')) {
+                renderLiveLeaderboard();
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function renderLiveLeaderboard() {
+            var listEl = document.getElementById('live-leaderboard-list');
+            if (!listEl || !roomData || !roomData.players) return;
+            var startCash = roomData.startCash || 1000;
+
+            var ranked = Object.keys(roomData.players).map(function(pid) {
+                var p = roomData.players[pid];
+                var stockVal = calcPortfolioValue(p.portfolio, roomData.prices);
+                return {
+                    id: pid,
+                    name: p.name,
+                    total: p.cash + stockVal
+                };
+            }).sort(function(a, b) {
+                return b.total - a.total;
+            });
+
+            listEl.innerHTML = ranked.map(function(p, i) {
+                var isMe = (p.id === myId);
+                var rowCls = isMe ? 'rank-row winner' : 'rank-row';
+                var badge = i === 0 ? '🥇 ' : (i === 1 ? '🥈 ' : (i === 2 ? '🥉 ' : '#' + (i + 1) + ' '));
+                var valCls = p.total >= startCash ? 'up' : 'down';
+                var meTag = isMe ? ' <span style="font-size:11px; color:#fbbf24;">(Vous)</span>' : '';
+                return '<div class="' + rowCls + '">' +
+                    '<span>' + badge + p.name + meTag + '</span>' +
+                    '<span class="' + valCls + '">' + p.total + ' €</span>' +
+                '</div>';
+            }).join('');
+        }
+       
+
+
+        function render() {
+            if (!roomData) return;
+
+            if (roomData.status === 'lobby') {
+                showScreen('screen-lobby');
+                document.getElementById('display-room-code').innerText = roomCode;
+                var players = Object.values(roomData.players || {});
+                var previewStocks = Math.min(8, Math.max(4, players.length));
+                var modeTxt = roomData.allowShort ? 'Short : OUI' : 'Short : NON';
+                var timeTxt = roomData.turnDuration > 0 ? ('Chrono : ' + (roomData.turnDuration / 60) + ' min') : 'Chrono : Illimité';
+                document.getElementById('lobby-settings-summary').innerHTML = '<span class="tag-mode">' + previewStocks + ' entreprises</span> <span class="tag-mode">' + modeTxt + '</span> <span class="tag-mode">' + timeTxt + '</span>';
+
+                document.getElementById('player-count').innerText = players.length;
+                document.getElementById('lobby-players-list').innerHTML = players.map(function(p) {
+                    return '<li>• ' + p.name + '</li>';
+                }).join('');
+                
+                if (isHost) document.getElementById('host-controls').classList.remove('hidden');
+                else document.getElementById('guest-wait').classList.remove('hidden');
+            } 
+            else if (roomData.status === 'playing') {
+                if (lastShownTurn > 0 && roomData.turn > lastShownTurn) {
+                    showTurnTransition(roomData.turn - 1);
+                }
+                lastShownTurn = roomData.turn;
+                showScreen('screen-game');
+                startTimerLoop();
+                renderGame();
+            }
+
+            else if (roomData.status === 'ended') {
+                if (timerInterval) clearInterval(timerInterval);
+                showScreen('screen-end');
+                renderEnd();
+            }
+        }
+
+        function inspectPoint(stockId, turnIdx) {
+            var history = roomData.history || new Array(roomData.prices);
+            var buyHist = roomData.buyHistory || new Array(makeStockObj(0));
+            var sellHist = roomData.sellHistory || new Array(makeStockObj(0));
+            var price = history[turnIdx][stockId];
+            var tipEl = document.getElementById('tip-' + stockId);
+            if (!tipEl) return;
+
+            if (turnIdx === 0) {
+                tipEl.innerHTML = '<span><strong>Tour 0</strong> (Départ)</span><span>Cours : <strong>' + price + ' €</strong></span>';
+            } else {
+                var prevPrice = history[turnIdx - 1][stockId];
+                var diff = price - prevPrice;
+                var diffTxt = diff > 0 ? '+' + diff + '€' : diff + '€';
+                var bVol = (buyHist[turnIdx] && buyHist[turnIdx][stockId] !== undefined) ? buyHist[turnIdx][stockId] : 0;
+                var sVol = (sellHist[turnIdx] && sellHist[turnIdx][stockId] !== undefined) ? sellHist[turnIdx][stockId] : 0;
+                tipEl.innerHTML = '<span><strong>T' + turnIdx + '</strong> • <strong>' + price + '€</strong> (' + diffTxt + ')</span><span>Achats: <strong>' + bVol + '</strong> | Ventes: <strong>' + sVol + '</strong></span>';
+            }
+        }
+        function renderIndividualCharts() {
+            var grid = document.getElementById('charts-grid');
+            var activeStocks = getActiveStocks();
+            var history = roomData.history || new Array(roomData.prices);
+            var maxTurns = roomData.maxTurns || 8;
+
+            var html = '';
+            for (var k = 0; k < activeStocks.length; k++) {
+                var st = activeStocks[k];
+                var vals = new Array();
+                for (var h = 0; h < history.length; h++) vals.push(history[h][st.id]);
+
+                var minVal = Math.max(0, Math.floor((Math.min.apply(null, vals) - 10) / 10) * 10);
+                var maxVal = Math.ceil((Math.max.apply(null, vals) + 10) / 10) * 10;
+                var rangeY = Math.max(20, maxVal - minVal);
+
+                var W = 300, H = 115, padL = 36, padR = 12, padT = 12, padB = 20;
+                var plotW = W - padL - padR, plotH = H - padT - padB;
+
+                function getX(idx) { return padL + (idx / maxTurns) * plotW; }
+                function getY(val) { return padT + plotH - ((val - minVal) / rangeY) * plotH; }
+
+                var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="mini-chart-svg">';
+                for (var i = 0; i <= 2; i++) {
+                    var val = Math.round(minVal + (rangeY / 2) * i);
+                    var y = getY(val);
+                    svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#1e293b" stroke-width="1"/>';
+                    svg += '<text x="' + (padL - 5) + '" y="' + (y + 3) + '" fill="#64748b" font-size="10" text-anchor="end">' + val + '€</text>';
+                }
+                for (var t = 0; t <= maxTurns; t++) {
+                    svg += '<text x="' + getX(t) + '" y="' + (H - 4) + '" fill="#64748b" font-size="9" text-anchor="middle">T' + t + '</text>';
+                }
+                var pts = new Array();
+                for (var idx = 0; idx < vals.length; idx++) pts.push(getX(idx) + ',' + getY(vals[idx]));
+                svg += '<polyline fill="none" stroke="' + st.hex + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(' ') + '"/>';
+                for (var idx2 = 0; idx2 < vals.length; idx2++) {
+                    var cx = getX(idx2), cy = getY(vals[idx2]);
+                    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + st.hex + '" stroke="#0f172a" stroke-width="1.5"/>';
+                    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="13" fill="transparent" class="pt-hit" onmouseover="inspectPoint(\'' + st.id + '\',' + idx2 + ')" onclick="inspectPoint(\'' + st.id + '\',' + idx2 + ')"/>';
+                }
+                svg += '</svg>';
+
+                var curPrice = roomData.prices[st.id];
+                var diff = roomData.prevDiffs[st.id];
+                var diffBadge = diff > 0 ? '<span class="up">+' + diff + '€</span>' : (diff < 0 ? '<span class="down">' + diff + '€</span>' : '<span style="color:#64748b;">0€</span>');
+                var lastIdx = vals.length - 1;
+                var lastB = (roomData.buyHistory && roomData.buyHistory[lastIdx]) ? roomData.buyHistory[lastIdx][st.id] : 0;
+                var lastS = (roomData.sellHistory && roomData.sellHistory[lastIdx]) ? roomData.sellHistory[lastIdx][st.id] : 0;
+                var defaultTip = lastIdx === 0 
+                    ? '<span><strong>Tour 0</strong> (Départ)</span><span>Cours : <strong>' + curPrice + ' €</strong></span>'
+                    : '<span><strong>T' + lastIdx + '</strong> • <strong>' + curPrice + '€</strong> (' + (diff > 0 ? '+' + diff : diff) + '€)</span><span>Achats: <strong>' + lastB + '</strong> | Ventes: <strong>' + lastS + '</strong></span>';
+
+                html += '<div class="mini-chart-card">' +
+                    '<div class="mini-chart-header"><span class="' + st.cls + '">' + st.name + ' <span style="font-size:11px; color:#64748b; font-weight:400;">(' + st.sector + ')</span></span><span><strong>' + curPrice + '€</strong> ' + diffBadge + '</span></div>' +
+                    '<div id="tip-' + st.id + '" class="point-tooltip">' + defaultTip + '</div>' + svg + '</div>';
+            }
+            grid.innerHTML = html;
+        }
+
+        function renderHistoryTable() {
+            var activeStocks = getActiveStocks();
+            var thead = document.getElementById('history-table-head');
+            var headHtml = '<tr><th>Tour</th>';
+            for (var h = 0; h < activeStocks.length; h++) headHtml += '<th class="center ' + activeStocks[h].cls + '">' + activeStocks[h].name + '</th>';
+            thead.innerHTML = headHtml + '</tr>';
+
+            var tbody = document.getElementById('history-table-body');
+            var history = roomData.history || new Array(roomData.prices);
+            var buyHist = roomData.buyHistory || new Array(makeStockObj(0));
+            var sellHist = roomData.sellHistory || new Array(makeStockObj(0));
+
+            var rows = '';
+            for (var t = history.length - 1; t >= 0; t--) {
+                var rowHtml = '<tr><td style="font-weight:800; color:#cbd5e1;">T' + t + '</td>';
+                for (var s = 0; s < activeStocks.length; s++) {
+                    var sid = activeStocks[s].id;
+                    var p = history[t][sid];
+                    if (t === 0) {
+                        rowHtml += '<td class="center" style="color:#94a3b8;">' + p + '€ <span style="font-size:10px; color:#64748b;">(Départ)</span></td>';
+                    } else {
+                        var prev = history[t - 1][sid];
+                        var diff = p - prev;
+                        var diffCls = diff > 0 ? 'up' : (diff < 0 ? 'down' : '');
+                        var diffStr = diff > 0 ? '+' + diff + '€' : diff + '€';
+                        var bVol = (buyHist[t] && buyHist[t][sid] !== undefined) ? buyHist[t][sid] : 0;
+                        var sVol = (sellHist[t] && sellHist[t][sid] !== undefined) ? sellHist[t][sid] : 0;
+                        rowHtml += '<td class="center"><strong>' + p + '€</strong> <span class="' + diffCls + '" style="font-weight:700;">(' + diffStr + ')</span><br><span style="font-size:10px; color:#34d399;">Ach:' + bVol + '</span> / <span style="font-size:10px; color:#fb7185;">Ven:' + sVol + '</span></td>';
+                    }
+                }
+                rows += rowHtml + '</tr>';
+            }
+            tbody.innerHTML = rows;
+        }
+
+        function calcPortfolioValue(portfolio, prices) {
+            var activeStocks = getActiveStocks();
+            var val = 0;
+            for (var i = 0; i < activeStocks.length; i++) {
+                var sid = activeStocks[i].id;
+                val += ((portfolio && portfolio[sid]) || 0) * prices[sid];
+            }
+            return val;
+        }
+
+        function renderGame() {
+            var me = roomData.players[myId];
+            var activeStocks = getActiveStocks();
+            var startCash = roomData.startCash || 1000;
+            document.getElementById('current-turn').innerText = roomData.turn;
+            document.getElementById('max-turns').innerText = roomData.maxTurns;
+            document.getElementById('short-badge').innerText = roomData.allowShort ? 'Short autorisé (max -5)' : 'Short désactivé';
+            
+            var stockVal = calcPortfolioValue(me.portfolio, roomData.prices);
+            var netWealth = me.cash + stockVal;
+            var wealthEl = document.getElementById('total-wealth');
+            wealthEl.innerText = netWealth;
+            wealthEl.className = netWealth >= startCash ? 'stat-val up' : 'stat-val down';
+
+            var targetStock = activeStocks[me.clueIndex % activeStocks.length];
+            var ruleIdx = roomData.ruleSet[targetStock.id];
+            document.getElementById('private-clue-text').innerText = formatRuleText(RULE_TEMPLATES[ruleIdx].clue, targetStock);
+
+            renderIndividualCharts();
+            renderHistoryTable();
+
+            var tbody = document.getElementById('market-table-body');
+            tbody.innerHTML = activeStocks.map(function(s) {
+                var price = roomData.prices[s.id];
+                var diff = roomData.prevDiffs[s.id];
+                var bVol = (roomData.lastBuys && roomData.lastBuys[s.id]) || 0;
+                var sVol = (roomData.lastSells && roomData.lastSells[s.id]) || 0;
+                var owned = (me.portfolio && me.portfolio[s.id]) || 0;
+                var totalLineVal = owned * price;
+                var diffStr = diff > 0 ? '<span class="up">+' + diff + '€</span>' : (diff < 0 ? '<span class="down">' + diff + '€</span>' : '<span style="color:#64748b;">0€</span>');
+                var volStr = roomData.turn === 1 ? '-' : ('<span class="up">' + bVol + '</span> / <span class="down">' + sVol + '</span>');
+                var ownedColor = owned < 0 ? '#fb7185' : '#fbbf24';
+                
+                return '<tr><td class="' + s.cls + '">' + s.name + ' <span style="font-size:11px; color:#94a3b8; font-weight:400;">(' + s.sector + ')</span></td><td class="right" style="font-weight:700;">' + price + ' €</td><td class="right" style="font-weight:600;">' + diffStr + '</td><td class="right">' + volStr + '</td><td class="right" style="font-weight:800; color:' + ownedColor + ';">' + owned + '</td><td class="right" style="color:#94a3b8;">' + totalLineVal + ' €</td></tr>';
+            }).join('');
+
+            document.getElementById('available-cash').innerText = me.cash;
+            var controlsDiv = document.getElementById('order-controls');
+            var manipPanel = document.getElementById('manip-panel');
+            
+            if (me.ready) {
+                controlsDiv.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:16px; color:#34d399; font-weight:700;">' +
+                    '<div style="margin-bottom:12px;">✅ Vos ordres sont validés. En attente des autres joueurs...</div>' +
+                    '<button class="btn-red" onclick="cancelOrders()" style="width:auto; padding:8px 20px; font-size:13px;">↩ Annuler et modifier mes ordres</button>' +
+                '</div>';
+                document.getElementById('submit-order-btn').classList.add('hidden');
+                manipPanel.classList.add('hidden');
+            } else {
+                document.getElementById('submit-order-btn').classList.remove('hidden');
+                controlsDiv.innerHTML = activeStocks.map(function(s) {
+                    var qty = pendingOrders[s.id] || 0;
+                    var owned = (me.portfolio && me.portfolio[s.id]) || 0;
+                    var qtyColor = qty > 0 ? '#34d399' : (qty < 0 ? '#fb7185' : '#fff');
+                    var pillClass = owned < 0 ? 'owned-pill short' : 'owned-pill';
+                    var pillLabel = owned < 0 ? ('Short : ' + owned + ' action' + (owned < -1 ? 's' : '')) : ('En stock : ' + owned + ' action' + (owned > 1 ? 's' : ''));
+                    var sellAllBtn = (owned > 0 && qty !== -owned) ? '<button class="btn-sell-all" onclick="sellAllStock(\'' + s.id + '\')">Tout vendre</button>' : '';
+                    return '<div class="order-item"><div><div class="' + s.cls + '" style="font-size:14px;">' + s.name + ' <span style="color:#94a3b8; font-weight:400; font-size:12px;">• ' + roomData.prices[s.id] + ' €</span></div><div><span class="' + pillClass + '">' + pillLabel + '</span>' + sellAllBtn + '</div></div><div class="qty-controls"><button class="qty-btn" onclick="adjustOrder(\'' + s.id + '\', -1)">-</button><span class="qty-val" style="color:' + qtyColor + ';">' + (qty > 0 ? '+' + qty : qty) + '</span><button class="qty-btn" onclick="adjustOrder(\'' + s.id + '\', 1)">+</button></div></div>';
+                }).join('');
+                updateProjectedCash();
+
+                if (me.manipUsed) {
+                    manipPanel.classList.add('hidden');
+                } else {
+                    manipPanel.classList.remove('hidden');
+                    var mSel = document.getElementById('manip-stock');
+                    if (mSel.options.length === 0) {
+                        var opts = '<option value="">-- Aucune manipulation ce tour --</option>';
+                        for (var m = 0; m < activeStocks.length; m++) {
+                            opts += '<option value="' + activeStocks[m].id + '">' + activeStocks[m].name + ' (' + activeStocks[m].sector + ')</option>';
+                        }
+                        mSel.innerHTML = opts;
+                    }
+                }
+            }
+
+
+            var humanOthers = [];
+            for (var pid in roomData.players) {
+                if (pid !== myId && !roomData.players[pid].isBot) {
+                    humanOthers.push({ id: pid, name: roomData.players[pid].name });
+                }
+            }
+            var transferCard = document.getElementById('transfer-card');
+            if (humanOthers.length > 0) {
+                transferCard.classList.remove('hidden');
+                var tSel = document.getElementById('transfer-target');
+                var currentChoice = tSel.value;
+                tSel.innerHTML = humanOthers.map(function(h) {
+                    return '<option value="' + h.id + '"' + (h.id === currentChoice ? ' selected' : '') + '>' + h.name + '</option>';
+                }).join('');
+            } else {
+                transferCard.classList.add('hidden');
+            }
+
+            var statusDiv = document.getElementById('players-status-list');
+            statusDiv.innerHTML = Object.values(roomData.players).map(function(p) {
+                return '<span class="badge ' + (p.ready ? 'ready' : '') + '">' + (p.ready ? '✅ ' : '⏳ ') + p.name + '</span>';
+            }).join('');
+
+            var lbOverlay = document.getElementById('leaderboard-overlay');
+            if (lbOverlay && !lbOverlay.classList.contains('hidden')) {
+                renderLiveLeaderboard();
+            }            
+        }
+
+        function adjustOrder(stockId, delta) {
+            var me = roomData.players[myId];
+            var activeStocks = getActiveStocks();
+            var owned = (me.portfolio && me.portfolio[stockId]) || 0;
+            var newQty = (pendingOrders[stockId] || 0) + delta;
+            var resultingPos = owned + newQty;
+
+            var minPos = roomData.allowShort ? -5 : 0;
+            if (resultingPos < minPos) return;
+
+            var totalCost = 0;
+            var shortLiability = 0;
+            for (var i = 0; i < activeStocks.length; i++) {
+                var s = activeStocks[i];
+                var q = s.id === stockId ? newQty : (pendingOrders[s.id] || 0);
+                var posAfter = ((me.portfolio && me.portfolio[s.id]) || 0) + q;
+                totalCost += q * roomData.prices[s.id];
+                if (posAfter < 0) shortLiability += Math.abs(posAfter) * roomData.prices[s.id];
+            }
+
+            if (me.cash - totalCost < shortLiability) return;
+
+            pendingOrders[stockId] = newQty;
+            renderGame();
+        }
+
+        function updateProjectedCash() {
+            var me = roomData.players[myId];
+            var activeStocks = getActiveStocks();
+            var totalCost = 0;
+            for (var i = 0; i < activeStocks.length; i++) {
+                var s = activeStocks[i];
+                totalCost += (pendingOrders[s.id] || 0) * roomData.prices[s.id];
+            }
+            document.getElementById('projected-cash').innerText = me.cash - totalCost;
+        }
+        function sellAllStock(stockId) {
+            var me = roomData.players[myId];
+            if (!me || me.ready) return;
+            var owned = (me.portfolio && me.portfolio[stockId]) || 0;
+            if (owned <= 0) return;
+            pendingOrders[stockId] = -owned;
+            renderGame();
+        }
+
+        function cancelOrders() {
+            var me = roomData.players[myId];
+            if (!me || !me.ready) return;
+
+            // Récupérer les ordres qui avaient été envoyés pour pouvoir les réajuster
+            var savedOrders = Object.assign({}, me.order || makeStockObj(0));
+            var updates = {};
+            updates['players/' + myId + '/ready'] = false;
+            updates['players/' + myId + '/order'] = null;
+
+            // Si une manipulation secrète avait été posée sur CE tour, on la restitue également
+            if (me.manip) {
+                updates['players/' + myId + '/manipUsed'] = false;
+                updates['players/' + myId + '/manip'] = null;
+            }
+
+            db.ref('rooms/' + roomCode).update(updates).then(function() {
+                pendingOrders = savedOrders;
+                renderGame();
+            });
+        }
+
+        function submitOrders() {
+            var me = roomData.players[myId];
+            var updates = {};
+            updates['players/' + myId + '/ready'] = true;
+            updates['players/' + myId + '/order'] = Object.assign({}, pendingOrders);
+
+            if (!me.manipUsed) {
+                var mStock = document.getElementById('manip-stock').value;
+                var mVal = parseInt(document.getElementById('manip-amount').value);
+                if (mStock && !isNaN(mVal) && mVal !== 0) {
+                    var clampedVal = Math.max(-50, Math.min(50, mVal));
+                    updates['players/' + myId + '/manipUsed'] = true;
+                    updates['players/' + myId + '/manip'] = { stock: mStock, amount: clampedVal };
+                    document.getElementById('manip-amount').value = '';
+                }
+            }
+
+            db.ref('rooms/' + roomCode).update(updates).then(function() {
+                resetPendingOrders();
+                checkAllReady();
+            });
+        }
+
+        function checkAllReady() {
+            if (!isHost) return;
+            db.ref('rooms/' + roomCode).once('value').then(function(snap) {
+                var data = snap.val();
+                var players = Object.values(data.players);
+                var allReady = players.every(function(p) { return p.ready; });
+                if (allReady) processTurn(data);
+            });
+        }
+
+        function processTurn(data) {
+            var players = data.players;
+            var numPlayers = Object.keys(players).length;
+            var stockCount = data.stockCount || 4;
+            var activeStocks = ALL_STOCKS.slice(0, stockCount);
+            var totalBuys = makeStockObj(0);
+            var totalSells = makeStockObj(0);
+            var totalManips = makeStockObj(0);
+            var updates = {};
+            var updatedPlayers = {};
+
+            for (var pid in players) {
+                var p = players[pid];
+                var ord = p.order || makeStockObj(0);
+                var newCash = p.cash;
+                var newPort = Object.assign({}, p.portfolio || makeStockObj(0));
+
+                for (var i = 0; i < activeStocks.length; i++) {
+                    var sid = activeStocks[i].id;
+                    var q = ord[sid] || 0;
+                    newCash -= q * data.prices[sid];
+                    newPort[sid] = (newPort[sid] || 0) + q;
+                    if (q > 0) totalBuys[sid] += q;
+                    if (q < 0) totalSells[sid] += Math.abs(q);
+                }
+
+                if (p.manip && p.manip.stock && p.manip.amount) {
+                    totalManips[p.manip.stock] = (totalManips[p.manip.stock] || 0) + p.manip.amount;
+                }
+
+                updatedPlayers[pid] = Object.assign({}, p, { cash: newCash, portfolio: newPort });
+                updates['players/' + pid + '/cash'] = newCash;
+                updates['players/' + pid + '/portfolio'] = newPort;
+                updates['players/' + pid + '/ready'] = false;
+                updates['players/' + pid + '/order'] = null;
+                updates['players/' + pid + '/manip'] = null;
+            }
+
+            var nextPrices = computeNextPrices(data, totalBuys, totalSells, numPlayers, totalManips);
+            var nextDiffs = makeStockObj(0);
+            for (var j = 0; j < activeStocks.length; j++) {
+                var id = activeStocks[j].id;
+                nextDiffs[id] = nextPrices[id] - data.prices[id];
+            }
+
+            var currentHistory = data.history || new Array(data.prices);
+            currentHistory.push(nextPrices);
+            var currentBuyHist = data.buyHistory || new Array(makeStockObj(0));
+            currentBuyHist.push(totalBuys);
+            var currentSellHist = data.sellHistory || new Array(makeStockObj(0));
+            currentSellHist.push(totalSells);
+
+            updates['prices'] = nextPrices;
+            updates['history'] = currentHistory;
+            updates['buyHistory'] = currentBuyHist;
+            updates['sellHistory'] = currentSellHist;
+            updates['prevDiffs'] = nextDiffs;
+            updates['lastBuys'] = totalBuys;
+            updates['lastSells'] = totalSells;
+
+            if (data.turn >= data.maxTurns) {
+                updates['status'] = 'ended';
+            } else {
+                var nextTurn = data.turn + 1;
+                updates['turn'] = nextTurn;
+                if (data.turnDuration > 0) {
+                    updates['turnEndTime'] = Date.now() + (data.turnDuration * 1000);
+                }
+
+                var nextRoomState = Object.assign({}, data, {
+                    turn: nextTurn,
+                    prices: nextPrices,
+                    prevDiffs: nextDiffs,
+                    history: currentHistory,
+                    buyHistory: currentBuyHist,
+                    sellHistory: currentSellHist,
+                    players: updatedPlayers
+                });
+
+                for (var bpid in updatedPlayers) {
+                    if (updatedPlayers[bpid].isBot) {
+                        updates['players/' + bpid + '/ready'] = true;
+                        updates['players/' + bpid + '/order'] = computeBotOrder(updatedPlayers[bpid], nextRoomState);
+                    }
+                }
+            }
+
+            db.ref('rooms/' + roomCode).update(updates);
+        }
+
+        function renderEnd() {
+            var startCash = roomData.startCash || 1000;
+            var players = Object.values(roomData.players).map(function(p) {
+                var stockVal = calcPortfolioValue(p.portfolio, roomData.prices);
+                return { name: p.name, total: p.cash + stockVal };
+            }).sort(function(a, b) { return b.total - a.total; });
+
+            document.getElementById('final-leaderboard').innerHTML = players.map(function(p, i) {
+                var cls = i === 0 ? 'rank-row winner' : 'rank-row';
+                var badge = i === 0 ? '👑 ' : '#' + (i + 1) + ' ';
+                var valCls = p.total >= startCash ? 'up' : 'down';
+                return '<div class="' + cls + '"><span>' + badge + p.name + '</span><span class="' + valCls + '">' + p.total + ' €</span></div>';
+            }).join('');
+
+            var activeStocks = getActiveStocks();
+            document.getElementById('rules-revelation').innerHTML = activeStocks.map(function(st) {
+                var ruleIdx = roomData.ruleSet[st.id];
+                return '<li>' + formatRuleText(RULE_TEMPLATES[ruleIdx].exp, st) + '</li>';
+            }).join('');
+        }
+
+
+        // Génération des QR Codes avec l'URL actuelle du site
+        (function initApp() {
+            var baseUrl = window.location.origin + window.location.pathname;
+            var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(baseUrl);
+
+            var q1 = document.getElementById('qr-home');
+            var q2 = document.getElementById('qr-lobby');
+            if (q1) q1.src = qrUrl;
+            if (q2) q2.src = qrUrl;
+
+            // Révélation temporaire de l'indice privé sur écran tactile (depuis tout le cadre)
+            var clueBox = document.getElementById('clue-box');
+            var clue = document.getElementById('private-clue-text');
+
+            if (clueBox && clue) {
+                clueBox.addEventListener('pointerdown', function(e) {
+                    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+                        clue.classList.add('revealed');
+                    }
+                });
+
+                document.addEventListener('pointerup', function() {
+                    clue.classList.remove('revealed');
+                });
+
+                document.addEventListener('pointercancel', function() {
+                    clue.classList.remove('revealed');
+                });
+
+                window.addEventListener('blur', function() {
+                    clue.classList.remove('revealed');
+                });
+
+                document.addEventListener('visibilitychange', function() {
+                    if (document.hidden) {
+                        clue.classList.remove('revealed');
+                    }
+                });
+            }
+
+
+            // Reconnexion automatique si une partie était en cours avant rafraîchissement
+            if (roomCode && myId) {
+                db.ref('rooms/' + roomCode).once('value').then(function(snap) {
+                    if (snap.exists()) {
+                        var data = snap.val();
+                        if (data.players && data.players[myId] && data.status !== 'ended') {
+                            isHost = (data.host === myId);
+                            saveSession();
+                            lastShownTurn = data.turn || 1;
+                            listenToRoom();
+                        } else {
+                            localStorage.removeItem('msm_roomCode');
+                        }
+                    } else {
+                        localStorage.removeItem('msm_roomCode');
+                    }
+                });
+            }
+           
+            document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+        })();
+        
+    </script>
+</body>
+</html>
