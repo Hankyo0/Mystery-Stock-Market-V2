@@ -309,13 +309,14 @@
             <div id="encrypted-rules-list"></div>
         </div>
 
+        <div class="clue-box">
             <p id="private-clue-text" class="clue-text clue-secret">
                 Chargement...
             </p>
         </div>
 
 
-        <div class="card">
+        <div id="charts-card" class="card">
             <div class="top-bar">
                 <span class="stat-label" style="font-weight:700;">Évolution individuelle des cours</span>
                 <span style="font-size:11px; color:#64748b;">Touchez ou survolez un point</span>
@@ -382,7 +383,7 @@
             <p id="transfer-feedback" style="font-size:12px; color:#34d399; margin-top:6px;"></p>
         </div>
 
-        <div class="card">
+        <div id="history-card" class="card">
             <div class="top-bar" style="margin-bottom:10px;">
                 <span class="stat-label" style="font-weight:700;">Journal du Marché (Cours, Var., Achats & Ventes)</span>
             </div>
@@ -401,15 +402,18 @@
     </div>
 
     <!-- ÉCRAN 4 : FIN DE PARTIE -->
-    <div id="screen-end" class="hidden container card">
-        <h2 style="text-align:center; color:#fbbf24; font-weight:900; margin-bottom:6px;">CLÔTURE DÉFINITIVE DU MARCHÉ</h2>
-        <p style="text-align:center; color:#94a3b8; font-size:13px; margin-bottom:16px;">Classement final et révélation de la boîte noire</p>
-        <div id="final-leaderboard"></div>
-        <div style="background:#0f172a; padding:16px; border-radius:8px; border:1px solid #334155; margin:16px 0;">
-            <div class="clue-title" style="margin-bottom:8px;">🔓 Révélation des Lois Secrètes</div>
-            <ul id="rules-revelation" style="padding-left:18px; font-size:13px; color:#cbd5e1; line-height:1.6;"></ul>
+    <div id="screen-end" class="hidden container">
+        <div class="card">
+            <h2 style="text-align:center; color:#fbbf24; font-weight:900; margin-bottom:16px;">CLÔTURE DÉFINITIVE DU MARCHÉ</h2>
+            <div id="final-leaderboard"></div>
+            <div style="background:#0f172a; padding:16px; border-radius:8px; border:1px solid #334155; margin:16px 0;">
+                <div class="clue-title" style="margin-bottom:8px;">🔓 Révélation des Lois Secrètes</div>
+                <ul id="rules-revelation" style="padding-left:18px; font-size:13px; color:#cbd5e1; line-height:1.6;"></ul>
+            </div>
+            <button class="btn-gray" onclick="location.reload()">Retour à l'accueil</button>
         </div>
-        <button class="btn-gray" onclick="location.reload()">Retour à l'accueil</button>
+        <div id="final-charts-slot"></div>
+        <div id="final-history-slot"></div>
     </div>
     <!-- ÉCRAN DE TRANSITION ENTRE LES TOURS -->
     <div id="turn-overlay" class="turn-overlay hidden">
@@ -2034,6 +2038,10 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 return '<li><strong>' + st.name + ' :</strong> ' + formatRuleText(RULE_TEMPLATES[ruleIdx].exp, st, tObj, th) + '</li>';
             }).join('');
 
+            document.getElementById('final-charts-slot').appendChild(document.getElementById('charts-card'));
+            document.getElementById('final-history-slot').appendChild(document.getElementById('history-card'));
+            renderIndividualCharts();
+            renderHistoryTable();
         }
 
 
