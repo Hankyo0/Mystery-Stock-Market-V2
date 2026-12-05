@@ -406,6 +406,11 @@
         <div class="card">
             <h2 style="text-align:center; color:#fbbf24; font-weight:900; margin-bottom:16px;">CLÔTURE DÉFINITIVE DU MARCHÉ</h2>
             <div id="final-leaderboard"></div>
+            <div style="background:#0f172a; padding:16px; border-radius:8px; border:1px solid #334155; margin:16px 0;">
+                <div class="clue-title" style="margin-bottom:8px;">🔓 Révélation des Lois Secrètes</div>
+                <ul id="rules-revelation" style="padding-left:18px; font-size:13px; color:#cbd5e1; line-height:1.6;"></ul>
+            </div>
+            <button class="btn-gray" onclick="location.reload()">Retour à l'accueil</button>
         </div>
         <div id="final-charts-slot"></div>
         <div id="final-history-slot"></div>
@@ -2022,6 +2027,15 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 var badge = i === 0 ? '👑 ' : '#' + (i + 1) + ' ';
                 var valCls = p.total >= startCash ? 'up' : 'down';
                 return '<div class="' + cls + '"><span>' + badge + p.name + '</span><span class="' + valCls + '">' + p.total + ' €</span></div>';
+            }).join('');
+
+            var activeStocks = getActiveStocks();
+            var ruleTargets = roomData.ruleTargets || {};
+            var th = roomData.thresholds || getDynamicThresholds(Object.keys(roomData.players).length);
+            document.getElementById('rules-revelation').innerHTML = activeStocks.map(function(st) {
+                var ruleIdx = roomData.ruleSet[st.id];
+                var tObj = ruleTargets[st.id] ? ALL_STOCKS.find(function(x) { return x.id === ruleTargets[st.id]; }) : null;
+                return '<li><strong>' + st.name + ' :</strong> ' + formatRuleText(RULE_TEMPLATES[ruleIdx].exp, st, tObj, th) + '</li>';
             }).join('');
 
             document.getElementById('final-charts-slot').appendChild(document.getElementById('charts-card'));
