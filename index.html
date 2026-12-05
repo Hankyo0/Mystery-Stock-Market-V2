@@ -651,17 +651,6 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             }
             return null;
         }
-         function classifyWordPriority(cleanWord, targetName) {
-            var low = cleanWord.toLowerCase();
-            if (targetName && low === targetName.toLowerCase()) return 4;
-            var stopWords = ['le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'd', 'au', 'aux', 'en', 'sur', 'par', 'pour', 'avec', 'sans', 'si', 'sinon', 'ou', 'et', 'mais', 'est', 'sont', 'a', 'ont', 'elle', 'son', 'sa', 'ses', 'ce', 'cette', 'se', 's', 'n', 'ne', 'pas', 'que', 'qu', 'qui', 'tour', 'entre', 'compris', 'strictement', 'exactement'];
-            if (stopWords.indexOf(low) !== -1) return 1;
-            if (/^[+-]?\d+€?$/.test(cleanWord) || cleanWord === 'PAIR' || cleanWord === 'IMPAIR') return 5;
-            if (cleanWord.length <= 5 && !/^\d/.test(cleanWord)) return 2;
-            if (cleanWord.length <= 8 && !/^\d/.test(cleanWord)) return 3;
-            return 4;
-        }
-
         function maskCoreWord(core, maskChar) {
             var out = '';
             for (var i = 0; i < core.length; i++) {
@@ -674,37 +663,106 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             }
             return out;
         }
-        function renderEncryptedRuleHTML(rawTemplate, targetObj, turn, maxTurns, thresholds) {
+
+        function normalizeRuleWord(word) {
+            return word.toLowerCase().replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9]/g, '');
+        }
+
+        function getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds) {
             var resolved = resolveDynamicThresholds(rawTemplate, thresholds);
             var targetName = targetObj ? targetObj.name : '';
             var fullText = resolved.replace(/\[TARGET\]/g, targetName);
             var stage = getRevealStage(turn, maxTurns);
-            if (stage >= 5) return '<span class="word-token">' + fullText + '</span>';
-
             var tokens = fullText.split(/\s+/);
-            var htmlParts = [];
+            var wordInfos = [];
+            var totalWordCount = 0;
+            var revealPercents = [0.10, 0.25, 0.50, 0.75];
+            var revealable = [];
+
             for (var i = 0; i < tokens.length; i++) {
                 var tok = tokens[i];
                 var match = tok.match(/^([(\[«"']*)([A-Za-zÀ-ÖØ-öø-ÿ0-9+-]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ0-9+-]+)*)([€.,;:!?)\]"']*)$/);
-                if (!match) {
-                    htmlParts.push('<span class="word-token">' + tok + '</span>');
-                    continue;
-                }
-                var prefix = match[1] || '', core = match[2] || '', suffix = match[3] || '';
-                var coreForPrio = core.indexOf("'") !== -1 ? core.split("'")[1] : (core.indexOf("’") !== -1 ? core.split("’")[1] : core);
-                var prio = classifyWordPriority(coreForPrio + (suffix.indexOf('€') !== -1 ? '€' : ''), targetName);
+                var prefix = match ? match[1] : '';
+                var core = match ? match[2] : tok;
+                var suffix = match ? match[3] : '';
+                var normalizedCore = normalizeRuleWord(core);
+                var isWord = /[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(core);
+                var isProtected = (targetName && normalizedCore === normalizeRuleWord(targetName)) || suffix.indexOf('€') !== -1 || tok.indexOf('€') !== -1;
+                var info = {
+                    token: tok,
+                    prefix: prefix,
+                    core: core,
+                    suffix: suffix,
+                    isWord: isWord,
+                    isProtected: isProtected,
+                    revealAt: 5
+                };
+                wordInfos.push(info);
+                if (isWord) totalWordCount++;
+                if (isWord && !isProtected) revealable.push(info);
+            }
 
-                if (prio <= stage) {
-                    htmlParts.push('<span class="word-token">' + tok + '</span>');
-                } else {
-                    var maskChar = (prio === stage + 1) ? '#' : '_';
-                    var fullMaskCore = core + (suffix.indexOf('€') !== -1 ? '€' : '');
-                    var cleanSuffix = suffix.replace('€', '');
-                    var cls = (maskChar === '#') ? 'word-token next-reveal' : 'word-token';
-                    htmlParts.push('<span class="' + cls + '">' + prefix + maskCoreWord(fullMaskCore, maskChar) + cleanSuffix + '</span>');
+            for (var tier = 0; tier < revealPercents.length; tier++) {
+                var count = Math.min(Math.round(totalWordCount * revealPercents[tier]), revealable.length);
+                count = Math.min(count, Math.max(0, revealable.length - 1));
+                for (var j = 0; j < count; j++) {
+                    if (revealable[j].revealAt === 5) revealable[j].revealAt = tier + 1;
                 }
             }
+
+            return { tokens: wordInfos, stage: stage, fullText: fullText };
+        }
+
+        function renderEncryptedRuleHTML(rawTemplate, targetObj, turn, maxTurns, thresholds) {
+            var revealInfo = getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds);
+            var htmlParts = [];
+            var nextRevealIndex = -1;
+
+            if (revealInfo.stage < 5) {
+                for (var i = 0; i < revealInfo.tokens.length; i++) {
+                    if (revealInfo.tokens[i].isWord && revealInfo.tokens[i].revealAt > revealInfo.stage) {
+                        nextRevealIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            for (var j = 0; j < revealInfo.tokens.length; j++) {
+                var info = revealInfo.tokens[j];
+                if (!info.isWord || info.revealAt <= revealInfo.stage) {
+                    htmlParts.push('<span class="word-token">' + info.token + '</span>');
+                    continue;
+                }
+
+                var maskChar = j === nextRevealIndex ? '#' : '_';
+                var cls = maskChar === '#' ? 'word-token next-reveal' : 'word-token';
+                htmlParts.push('<span class="' + cls + '">' + info.prefix + maskCoreWord(info.core, maskChar) + info.suffix + '</span>');
+            }
             return htmlParts.join(' ');
+        }
+
+        function getVisibleRuleWords(rawTemplate, targetObj, turn, maxTurns, thresholds) {
+            var revealInfo = getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds);
+            var visibleWords = [];
+            for (var i = 0; i < revealInfo.tokens.length; i++) {
+                var info = revealInfo.tokens[i];
+                if (info.isWord && info.revealAt <= revealInfo.stage) {
+                    visibleWords.push(normalizeRuleWord(info.core));
+                }
+            }
+            return visibleWords;
+        }
+
+        function containsVisibleRuleWords(candidateWords, visibleWords) {
+            var counts = {};
+            for (var i = 0; i < candidateWords.length; i++) {
+                counts[candidateWords[i]] = (counts[candidateWords[i]] || 0) + 1;
+            }
+            for (var j = 0; j < visibleWords.length; j++) {
+                if (!counts[visibleWords[j]]) return false;
+                counts[visibleWords[j]]--;
+            }
+            return true;
         }
 
         function formatRuleText(templateStr, stockObj, targetObj, thresholds) {
@@ -714,10 +772,12 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             return res;
         }
 
-        function evaluateRule(rule, sid, p, pd, b, s, t, sc, act, tid, hold, th) {
+        function evaluateRule(rule, sid, p, pd, b, s, t, sc, act, tid, hold, th, olderDiffs) {
             var type = rule.type;
             var a = rule.a || 0;
             var c = rule.c || 0;
+            th = th || getDynamicThresholds(4);
+            olderDiffs = olderDiffs || makeStockObj(0);
             var v = rule.v ? (th[rule.v] || 0) : (rule.k || 0);
 
             if (type === 'buy_linear') return p[sid] + Math.round(a + (b[sid] / sc) * c);
@@ -735,10 +795,10 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 return p[sid] + (p[sid] > 100 ? a : c);
             }
             if (type === 'two_up_or_nosell') {
-                return p[sid] + (s[sid] === 0 ? a : c);
+                return p[sid] + (s[sid] === 0 || (pd[sid] > 0 && olderDiffs[sid] > 0) ? a : c);
             }
             if (type === 'two_down_or_sell') {
-                return p[sid] + (s[sid] >= v ? a : c);
+                return p[sid] + ((pd[sid] < 0 && olderDiffs[sid] < 0) || s[sid] >= v ? a : c);
             }
             if (type === 'invert_prev') {
                 return p[sid] + (pd[sid] >= 0 ? a : c);
@@ -870,6 +930,13 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             var activeStocks = ALL_STOCKS.slice(0, stockCount);
             var scale = Math.max(1, numPlayers / 3);
             var th = data.thresholds || getDynamicThresholds(numPlayers);
+            var olderDiffs = makeStockObj(0);
+            if (data.history && data.history.length > 2) {
+                for (var h = 0; h < activeStocks.length; h++) {
+                    var historyId = activeStocks[h].id;
+                    olderDiffs[historyId] = data.history[data.history.length - 2][historyId] - data.history[data.history.length - 3][historyId];
+                }
+            }
             var next = Object.assign({}, data.prices);
             var ruleSet = data.ruleSet;
             var ruleTargets = data.ruleTargets || {};
@@ -878,7 +945,7 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 var sid = activeStocks[i].id;
                 var ruleObj = RULE_TEMPLATES[ruleSet[sid]];
                 var tid = ruleTargets[sid] || activeStocks[(i + 1) % activeStocks.length].id;
-                var rawNext = evaluateRule(ruleObj, sid, data.prices, data.prevDiffs, totalBuys, totalSells, data.turn, scale, activeStocks, tid, postHoldings, th);
+                var rawNext = evaluateRule(ruleObj, sid, data.prices, data.prevDiffs, totalBuys, totalSells, data.turn, scale, activeStocks, tid, postHoldings, th, olderDiffs);
                 var manipDelta = (manips && manips[sid]) ? manips[sid] : 0;
                 next[sid] = Math.max(1, rawNext + manipDelta);
             }
@@ -894,11 +961,17 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             var minPos = allowShort ? -10 : 0;
             var prices = data.prices;
             var prevDiffs = data.prevDiffs || makeStockObj(0);
-            var history = data.history || new Array(prices);
-            var buyHist = data.buyHistory || new Array(makeStockObj(0));
-            var sellHist = data.sellHistory || new Array(makeStockObj(0));
             var numPlayers = Object.keys(data.players).length;
             var scale = Math.max(1, numPlayers / 3);
+            var thresholds = data.thresholds || getDynamicThresholds(numPlayers);
+            var ruleTargets = data.ruleTargets || {};
+            var olderDiffs = makeStockObj(0);
+            if (data.history && data.history.length > 2) {
+                for (var h = 0; h < activeStocks.length; h++) {
+                    var historyId = activeStocks[h].id;
+                    olderDiffs[historyId] = data.history[data.history.length - 2][historyId] - data.history[data.history.length - 3][historyId];
+                }
+            }
 
             var order = makeStockObj(0);
             var cash = bot.cash;
@@ -937,40 +1010,37 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 return order;
             }
 
-            var knownStock = activeStocks[bot.clueIndex % activeStocks.length];
             var plausibleRulesByStock = {};
 
             for (var sIdx = 0; sIdx < activeStocks.length; sIdx++) {
                 var stId = activeStocks[sIdx].id;
-                if (stId === knownStock.id) {
-                    plausibleRulesByStock[stId] = [RULE_TEMPLATES[data.ruleSet[stId]]];
-                    continue;
-                }
-
+                var actualRule = RULE_TEMPLATES[data.ruleSet[stId]];
+                var actualTargetId = ruleTargets[stId];
+                var actualTarget = actualTargetId ? ALL_STOCKS.find(function(stock) { return stock.id === actualTargetId; }) : null;
+                var visibleWords = getVisibleRuleWords(actualRule.clue, actualTarget, data.turn, data.maxTurns, thresholds);
                 var candidatesRules = [];
                 for (var rIdx = 0; rIdx < RULE_TEMPLATES.length; rIdx++) {
                     var rule = RULE_TEMPLATES[rIdx];
-                    var isConsistent = true;
-
-                    for (var t = 1; t < history.length; t++) {
-                        var pastPrices = history[t - 1];
-                        var actualPrice = history[t][stId];
-                        var pastPrevDiffs = makeStockObj(0);
-                        if (t > 1) {
-                            for (var k = 0; k < activeStocks.length; k++) {
-                                var kid = activeStocks[k].id;
-                                pastPrevDiffs[kid] = history[t - 1][kid] - history[t - 2][kid];
-                            }
-                        }
-                        var pred = Math.max(1, evaluateRule(rule, stId, pastPrices, pastPrevDiffs, buyHist[t], sellHist[t], t, scale, activeStocks, stId, makeStockObj(0), getDynamicThresholds(numPlayers)));
-                        if (pred !== actualPrice) {
-                            isConsistent = false;
-                            break;
+                    var candidateTargetIds = [stId];
+                    if (rule.clue.indexOf('[TARGET]') !== -1) {
+                        candidateTargetIds = [];
+                        for (var targetIdx = 0; targetIdx < activeStocks.length; targetIdx++) {
+                            if (activeStocks[targetIdx].id !== stId) candidateTargetIds.push(activeStocks[targetIdx].id);
                         }
                     }
-                    if (isConsistent) candidatesRules.push(rule);
+
+                    for (var candidateIdx = 0; candidateIdx < candidateTargetIds.length; candidateIdx++) {
+                        var candidateTargetId = candidateTargetIds[candidateIdx];
+                        var candidateTarget = ALL_STOCKS.find(function(stock) { return stock.id === candidateTargetId; });
+                        var candidateWords = getVisibleRuleWords(rule.clue, candidateTarget, data.turn, data.maxTurns, thresholds);
+                        if (containsVisibleRuleWords(candidateWords, visibleWords)) {
+                            candidatesRules.push({ rule: rule, targetId: candidateTargetId });
+                        }
+                    }
                 }
-                plausibleRulesByStock[stId] = candidatesRules.length > 0 ? candidatesRules : RULE_TEMPLATES.slice(0, 10);
+                plausibleRulesByStock[stId] = candidatesRules.length ? candidatesRules : RULE_TEMPLATES.map(function(rule) {
+                    return { rule: rule, targetId: stId };
+                });
             }
 
             var actions = [];
@@ -980,7 +1050,6 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 var targetId = activeStocks[aIdx].id;
                 var rulesList = plausibleRulesByStock[targetId];
                 var confidence = 1 / Math.sqrt(rulesList.length);
-                if (diff === 'medium' && rulesList.length > 4 && targetId !== knownStock.id) continue;
 
                 var bestQ = 0;
                 var bestExpectedProfit = 0;
@@ -997,7 +1066,8 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                         if (q > 0) simB[targetId] += q;
                         if (q < 0) simS[targetId] += Math.abs(q);
 
-                        var nextP = Math.max(1, evaluateRule(rulesList[rl], targetId, prices, prevDiffs, simB, simS, data.turn, scale, activeStocks, targetId, getTotalHoldings(data.players), getDynamicThresholds(numPlayers)));
+                        var candidate = rulesList[rl];
+                        var nextP = Math.max(1, evaluateRule(candidate.rule, targetId, prices, prevDiffs, simB, simS, data.turn, scale, activeStocks, candidate.targetId, getTotalHoldings(data.players), thresholds, olderDiffs));
                         totalPredDelta += (nextP - prices[targetId]);
                     }
 
