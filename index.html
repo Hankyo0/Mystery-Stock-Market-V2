@@ -918,6 +918,9 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 if (!id || prices[id] === undefined) throw new Error('Missing active target ' + slot + ' for ' + rule.id);
                 return id;
             }
+            function didStockFall(stockId) {
+                return (previousDiffs[stockId] || 0) < 0;
+            }
 
             switch (rule.id) {
                 case 'N01':
@@ -971,7 +974,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                     break;
                 }
                 case 'N13':
-                    delta = (previousDiffs[targetId('A')] || 0) < 0 && (previousDiffs[targetId('B')] || 0) > 0 ?
+                    delta = didStockFall(targetId('A')) && (previousDiffs[targetId('B')] || 0) > 0 ?
                         percentOutcome(true) : percentOutcome(false);
                     break;
                 case 'N14': {
@@ -1043,7 +1046,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                     break;
                 }
                 case 'N31':
-                    delta = flowOutcome(change < 0 ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    delta = flowOutcome(didStockFall(sid) ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
                     break;
                 case 'N32':
                     delta = flowOutcome(previousPercent >= params.SEUIL_HAUSSE ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
@@ -1099,7 +1102,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                     break;
                 case 'N45': {
                     var buyTarget = targetId('A');
-                    delta = (buys[sid] || 0) > (buys[buyTarget] || 0) && (previousDiffs[buyTarget] || 0) < 0 ?
+                    delta = (buys[sid] || 0) > (buys[buyTarget] || 0) && didStockFall(buyTarget) ?
                         params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
                     break;
                 }
@@ -1109,12 +1112,12 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                     break;
                 case 'N47': {
                     var buyCompare = targetId('A');
-                    delta = (buys[buyCompare] || 0) > (buys[sid] || 0) && change < 0 ?
+                    delta = (buys[buyCompare] || 0) > (buys[sid] || 0) && didStockFall(sid) ?
                         params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
                     break;
                 }
                 case 'N48':
-                    delta = (previousDiffs[targetId('A')] || 0) < 0 && (sells[sid] || 0) === 0 ?
+                    delta = didStockFall(targetId('A')) && (sells[sid] || 0) === 0 ?
                         params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
                     break;
                 case 'N49':
