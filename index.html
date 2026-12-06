@@ -436,81 +436,131 @@
             var count = (roomData && roomData.stockCount) ? roomData.stockCount : 4;
             return ALL_STOCKS.slice(0, count);
         }
-        var RULE_TEMPLATES = [
-            { id: 'r1', type: 'buy_linear', a: 20, c: -10, clue: "Gagne +20 EUR moins 10 EUR par achat sur elle.", exp: "+20 EUR - 10 EUR par achat." },
-            { id: 'r2', type: 'buy_linear', a: -15, c: 10, clue: "Perd -15 EUR plus 10 EUR par achat sur elle.", exp: "-15 EUR + 10 EUR par achat." },
-            { id: 'r3', type: 'net_linear', a: 10, clue: "Varie de +(Achats moins Ventes) x 10 EUR.", exp: "+(Achats - Ventes) x 10 EUR." },
-            { id: 'r4', type: 'net_linear', a: -10, clue: "Varie de +(Ventes moins Achats) x 10 EUR.", exp: "+(Ventes - Achats) x 10 EUR." },
-            { id: 'r5', type: 'sell_zero', a: 15, c: -20, clue: "Gagne +15 EUR s'il n'y a aucune vente sur elle, sinon perd -20 EUR.", exp: "+15 EUR si 0 vente, sinon -20 EUR." },
-            { id: 'r6', type: 'buy_zero', a: 20, c: -15, clue: "Gagne +20 EUR s'il n'y a aucun achat sur elle, sinon perd -15 EUR.", exp: "+20 EUR si 0 achat, sinon -15 EUR." },
-            { id: 'r7', type: 'ord_zero', a: 25, c: -10, clue: "Gagne +25 EUR s'il n'y a aucun ordre sur elle, sinon perd -10 EUR.", exp: "+25 EUR si 0 ordre, sinon -10 EUR." },
-            { id: 'r8', type: 'ord_min', v: 'N_MID', a: 20, c: -15, clue: "Gagne +20 EUR si le total de ses ordres atteint au moins {N_MID}, sinon perd -15 EUR.", exp: "+20 EUR si ordres >= {N_MID}, sinon -15 EUR." },
-            { id: 'r9', type: 'buy_gt_sell', a: 20, c: -15, clue: "Gagne +20 EUR si ses achats dépassent strictement ses ventes, sinon perd -15 EUR.", exp: "+20 EUR si Achats > Ventes, sinon -15 EUR." },
-            { id: 'r10', type: 'buy_min', v: 'N_MID', a: -25, c: 15, clue: "Perd -25 EUR si elle reçoit {N_MID} achats ou plus, sinon gagne +15 EUR.", exp: "-25 EUR si Achats >= {N_MID}, sinon +15 EUR." },
-            { id: 'r11', type: 'sell_min', v: 'N_MIN', a: -25, c: 15, clue: "Perd -25 EUR si elle subit {N_MIN} ventes ou plus, sinon gagne +15 EUR.", exp: "-25 EUR si Ventes >= {N_MIN}, sinon +15 EUR." },
-            { id: 'r12', type: 'buy_min', v: 'N_HIGH', a: 30, c: -10, clue: "Gagne +30 EUR si elle reçoit {N_HIGH} achats ou plus, sinon perd -10 EUR.", exp: "+30 EUR si Achats >= {N_HIGH}, sinon -10 EUR." },
-            { id: 'r13', type: 'sell_gt_buy', a: 20, c: -15, clue: "Gagne +20 EUR si ses ventes dépassent strictement ses achats, sinon perd -15 EUR.", exp: "+20 EUR si Ventes > Achats, sinon -15 EUR." },
-            { id: 'r14', type: 'snowball_sell', a: 25, c: 10, k: -20, clue: "Perd -20 EUR si elle est vendue, sinon gagne +25 EUR au-dessus de 100 EUR et +10 EUR en dessous.", exp: "-20 EUR si vendue, sinon +25 EUR (>100) ou +10 EUR." },
-            { id: 'r15', type: 'two_up_or_nosell', a: 25, c: -15, clue: "Gagne +25 EUR si elle a enchaîné deux hausses ou n'a subi aucune vente, sinon perd -15 EUR.", exp: "+25 EUR après 2 hausses ou 0 vente, sinon -15 EUR." },
-            { id: 'r16', type: 'two_down_or_sell', v: 'N_MID', a: 30, c: -10, clue: "Gagne +30 EUR après deux baisses consécutives ou {N_MID} ventes, sinon perd -10 EUR.", exp: "+30 EUR après 2 baisses ou >= {N_MID} ventes, sinon -10 EUR." },
-            { id: 'r17', type: 'invert_prev', a: -15, c: 20, clue: "Inverse sa variation précédente : perd -15 EUR après une hausse, gagne +20 EUR après une baisse.", exp: "-15 EUR si variation précédente >= 0, sinon +20 EUR." },
-            { id: 'r18', type: 'inertia_active', a: 15, c: -15, clue: "Répète sa variation précédente jusqu'à 25 EUR, mais chute de -15 EUR si vendue et +15 EUR si achetée seule.", exp: "Répète variation (max 25 EUR), +/-15 EUR selon ordres." },
-            { id: 'r19', type: 'prev_ge', k: 20, a: -25, c: 15, clue: "Perd -25 EUR si sa hausse précédente atteint +20 EUR, sinon gagne +15 EUR.", exp: "-25 EUR si var. préc. >= +20 EUR, sinon +15 EUR." },
-            { id: 'r20', type: 'prev_le', k: -15, a: 30, c: -10, clue: "Gagne +30 EUR si sa baisse précédente atteint -15 EUR, sinon perd -10 EUR.", exp: "+30 EUR si var. préc. <= -15 EUR, sinon -10 EUR." },
-            { id: 'r21', type: 'cap_reset', k: 160, a: 20, c: -60, clue: "Gagne +20 EUR si achetée, mais chute de -60 EUR au-dessus de 160 EUR.", exp: "+20 EUR si Achats >= 1, -60 EUR si cours > 160 EUR." },
-            { id: 'r22', type: 'cap_drop', k: 140, a: 15, c: -50, clue: "Gagne +15 EUR si achats >= ventes, mais recule de -50 EUR dès 140 EUR.", exp: "+15 EUR si Achats >= Ventes, -50 EUR si cours >= 140 EUR." },
-            { id: 'r23', type: 'magnet', k: 100, a: 15, c: -15, clue: "Gagne +15 EUR sous 100 EUR, perd -15 EUR au-dessus (+10 EUR à 100 EUR).", exp: "Attirée par 100 EUR (+/- 15 EUR)." },
-            { id: 'r24', type: 'magnet', k: 120, a: 20, c: -20, clue: "Gagne +20 EUR sous 120 EUR, perd -20 EUR au-dessus (+5 EUR à 120 EUR).", exp: "Attirée par 120 EUR (+/- 20 EUR)." },
-        
-        ];
-        var EXTRA_RULES_RAW = `
-r25|floor_bounce|80|35|-10|Gagne +35 EUR sous 80 EUR, sinon perd -10 EUR.|+35 EUR si cours < 80 EUR, sinon -10 EUR.
-r26|ceil_block|150|15|-25|Gagne +15 EUR jusqu'à 150 EUR, sinon perd -25 EUR.|+15 EUR si cours <= 150 EUR, sinon -25 EUR.
-r27|dead_zone|100|-10|25|Perd -10 EUR entre 90 EUR et 110 EUR, sinon gagne +25 EUR.|-10 EUR si 90..110 EUR, sinon +25 EUR.
-r28|low_bounce|70|30|-15|Gagne +30 EUR jusqu'à 70 EUR, sinon perd -15 EUR.|+30 EUR si cours <= 70 EUR, sinon -15 EUR.
-r29|below_avg|0|15|-15|Gagne +15 EUR sous la moyenne du marché, sinon perd -15 EUR.|+15 EUR si cours < moyenne, sinon -15 EUR.
-r30|above_avg|0|15|-15|Gagne +15 EUR au-dessus de la moyenne du marché, sinon perd -15 EUR.|+15 EUR si cours > moyenne, sinon -15 EUR.
-r31|turn_odd|0|20|-15|Gagne +20 EUR aux tours impairs, perd -15 EUR aux tours pairs.|+20 EUR tours impairs, -15 EUR tours pairs.
-r32|turn_even|0|25|-15|Gagne +25 EUR aux tours pairs, perd -15 EUR aux tours impairs.|+25 EUR tours pairs, -15 EUR tours impairs.
-r33|turn_mod3|0|35|-10|Gagne +35 EUR tous les 3 tours, sinon perd -10 EUR.|+35 EUR tours multiples de 3, sinon -10 EUR.
-r34|early_late|6|-10|20|Perd -10 EUR les 6 premiers tours, puis gagne +20 EUR.|Perd -10 EUR (T1..T6), +20 EUR ensuite.
-r35|late_early|12|20|-10|Gagne +20 EUR les 12 premiers tours, puis perd -10 EUR.|+20 EUR (T1..T12), -10 EUR ensuite.
-r36|turn_accel|0|2|-15|Gagne +2 EUR par numéro de tour si achetée, sinon perd -15 EUR.|+(2 EUR x Tour) si Achats >= 1, sinon -15 EUR.
-r37|turn_decay|0|30|-15|Gagne +(30 EUR moins numéro de tour) si achats >= ventes, sinon perd -15 EUR.|+(30 - Tour) si Achats >= Ventes, sinon -15 EUR.
-r38|prev_gain_le|10|20|-15|Gagne +20 EUR si sa variation précédente est inférieure à +10 EUR, sinon perd -15 EUR.|+20 EUR si var. préc. < +10 EUR, sinon -15 EUR.
-r39|most_bought|0|-25|15|Perd -25 EUR si elle est la plus achetée du tour, sinon gagne +15 EUR.|-25 EUR si Achats max du marché, sinon +15 EUR.
-r40|least_bought|0|25|-10|Gagne +25 EUR si elle est la moins achetée du tour, sinon perd -10 EUR.|+25 EUR si Achats min du marché, sinon -10 EUR.
-r41|most_sold|0|-25|15|Perd -25 EUR si elle est la plus vendue du tour, sinon gagne +15 EUR.|-25 EUR si Ventes max du marché, sinon +15 EUR.
-r42|least_sold|0|20|-10|Gagne +20 EUR si elle est la moins vendue du tour, sinon perd -10 EUR.|+20 EUR si Ventes min du marché, sinon -10 EUR.
-r43|min_price_react|105|0|0|Gagne +(105 EUR moins le prix minimum du marché).|+(105 EUR - prix min du marché).
-r44|max_price_cap|130|-20|15|Perd -20 EUR si une action dépasse 130 EUR, sinon gagne +15 EUR.|-20 EUR si prix max > 130 EUR, sinon +15 EUR.
-r45|mkt_refuge|0|20|-10|Gagne +20 EUR si le marché global a baissé au tour précédent, sinon perd -10 EUR.|+20 EUR si somme var. préc. < 0, sinon -10 EUR.
-r46|mkt_cyclic|0|20|-10|Gagne +20 EUR si le marché global a monté au tour précédent, sinon perd -10 EUR.|+20 EUR si somme var. préc. > 0, sinon -10 EUR.
-r47|rich_tax|0|-25|10|Perd -25 EUR si elle est l'action la plus chère du marché, sinon gagne +10 EUR.|-25 EUR si prix max du marché, sinon +10 EUR.
-r48|mkt_vol_min|0|20|-15|Gagne +20 EUR si le total des ordres du marché atteint au moins {N_MKT}, sinon perd -15 EUR.|+20 EUR si ordres marché >= {N_MKT}, sinon -15 EUR.
-r49|cheap_shield|0|20|-15|Gagne +20 EUR si elle n'est pas l'action la moins chère, sinon perd -15 EUR.|+20 EUR si cours > prix min, sinon -15 EUR.
-r50|copy_target|0|10|0|Copie exactement la variation de [TARGET] au tour précédent.|Copie var. préc. de [TARGET] (+10 EUR si 0).
-r51|opp_target|0|-10|0|Applique l'opposé de la variation de [TARGET] au tour précédent.|Applique -1 x var. préc. de [TARGET].
-r52|target_down|0|20|-15|Gagne +20 EUR si [TARGET] a baissé au tour précédent, sinon perd -15 EUR.|+20 EUR si var. préc. [TARGET] < 0, sinon -15 EUR.
-r53|gt_target_price|0|20|-15|Gagne +20 EUR si son cours dépasse celui de [TARGET], sinon perd -15 EUR.|+20 EUR si cours > cours [TARGET], sinon -15 EUR.
-r54|lt_target_price|0|20|-15|Gagne +20 EUR si son cours est inférieur à celui de [TARGET], sinon perd -15 EUR.|+20 EUR si cours < cours [TARGET], sinon -15 EUR.
-r55|maj_market|0|25|-15|Gagne +25 EUR si plus de la moitié des entreprises ont monté au tour précédent, perd -15 EUR si plus de la moitié ont baissé.|+25 EUR si majorité hausses, -15 EUR si majorité baisses, sinon 0 EUR.
-r56|target_up|0|20|-15|Gagne +20 EUR si [TARGET] a monté au tour précédent, sinon perd -15 EUR.|+20 EUR si var. préc. [TARGET] > 0, sinon -15 EUR.
-r57|hold_pressure|0|-2|20|Varie de -2 EUR par action détenue au total par les joueurs, ou gagne +20 EUR si aucune n'est détenue.|-2 EUR x parts détenues, ou +20 EUR si 0 part.
-r58|duel_buy_target|0|25|-15|Gagne +25 EUR si son volume d'achats dépasse celui de [TARGET], sinon perd -15 EUR.|+25 EUR si Achats > Achats [TARGET], sinon -15 EUR.
-r59|duel_sell_target|0|25|-15|Gagne +25 EUR si son volume de ventes est inférieur à celui de [TARGET], sinon perd -15 EUR.|+25 EUR si Ventes < Ventes [TARGET], sinon -15 EUR.
-r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les joueurs est compris entre {HOLD_LOW} et {HOLD_HIGH}, sinon perd -15 EUR.|+25 EUR si parts détenues entre {HOLD_LOW} et {HOLD_HIGH}, sinon -15 EUR.
+        var RULES_RAW = `
+N01||Si une majorite stricte des entreprises actives a progresse au tour precedent, le cours gagne +{TAUX_HAUSSE} %. Si une majorite stricte a baisse, il perd -{TAUX_BAISSE} %. Sinon, il ne varie pas.
+N02||Si l'indice du marche etait positif au tour precedent, +{TAUX_HAUSSE} % ; sinon, -{TAUX_BAISSE} %.
+N03||Si les entreprises en hausse sont au moins aussi nombreuses que celles en baisse au tour precedent, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N04||Si le nombre d'entreprises en hausse depasse celui des entreprises en baisse d'au moins {ECART_MIN_ENTREPRISES} entreprises, +{MONTANT_HAUSSE} EUR. Si l'inverse est vrai, -{MONTANT_BAISSE} EUR. Sinon, pas de variation.
+N05||Si la variation moyenne du marche au tour precedent depasse +{SEUIL_MARCHE_HAUT} %, +{TAUX_HAUSSE} % ; si elle est inferieure a -{SEUIL_MARCHE_BAS} %, -{TAUX_BAISSE} % ; sinon, pas de variation.
+N06||Si le volume total des achats du marche depasse celui des ventes, +{TAUX_HAUSSE} %. Si les ventes depassent les achats, -{TAUX_BAISSE} % ; a egalite, pas de variation.
+N07||Si l'indice du marche est superieur a sa moyenne des {NB_TOURS} derniers tours, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N08|A|Si le cours de [CIBLE A] a progresse au tour precedent, +{TAUX_HAUSSE} % ; sinon, -{TAUX_BAISSE} %.
+N09|A|Si son volume d'achats du tour depasse celui de [CIBLE A], +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N10|A|Si son volume de ventes est inferieur a celui de [CIBLE A], +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N11|A|Si sa variation en pourcentage au tour precedent est superieure a celle de [CIBLE A], +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N12|A|Si son cours actuel depasse celui de [CIBLE A] d'au moins {SEUIL_ECART_COURS} %, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N13|A,B|Si [CIBLE A] a baisse et [CIBLE B] a progresse au tour precedent, +{TAUX_HAUSSE} % ; sinon, -{TAUX_BAISSE} %.
+N14|A,B|Si la moyenne des variations de [CIBLE A] et [CIBLE B] au tour precedent est positive, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N15||Si ses achats depassent ses ventes pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N16||Si personne n'achete son action pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N17||Si au moins {SEUIL_VENTES} actions sont vendues pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N18||Pour chaque action nette achetee pendant le tour, +{MONTANT_PAR_ACTION} EUR ; pour chaque action nette vendue, -{MONTANT_PAR_ACTION} EUR. Aucun ordre net ne produit aucune variation.
+N19||Si le total de ses achats et ventes atteint au moins {SEUIL_VOLUME} actions pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N20||Si son volume d'achats depasse d'au moins {ECART_MIN_ACTIONS} actions le volume moyen d'achats par entreprise active, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N21||Si au moins {SEUIL_ACHATS_MIN} actions sont achetees et que le volume total d'achats du marche atteint au moins {MULTIPLICATEUR} fois son volume total de ventes, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N22||Si aucun ordre n'est passe sur son action pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N23||Pour chaque action nette ajoutee aux detentions totales pendant le tour, -{MONTANT_PAR_ACTION} EUR ; pour chaque action nette retiree, +{MONTANT_PAR_ACTION} EUR. Une detention inchangee ne produit aucune variation.
+N24||Si les detentions totales apres les ordres sont comprises entre {DETENTIONS_MIN} et {DETENTIONS_MAX} actions inclusivement, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N25||Si ses detentions nettes totales augmentent d'au moins {SEUIL_VARIATION_DETENTIONS} actions, -{MONTANT_PAR_ACTION} EUR par action nette ajoutee. Si elles diminuent d'au moins {SEUIL_VARIATION_DETENTIONS} actions, +{MONTANT_PAR_ACTION} EUR par action nette retiree. Pour une variation plus faible, -{MONTANT_BAISSE} EUR.
+N26||Si les detentions nettes totales sont inferieures a {SEUIL_DETENTIONS_BASSES} actions, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N27||Si la somme des positions nettes de tous les joueurs sur son action est egale a {SEUIL_POSITION_NETTE} actions apres les ordres, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N28||Si les detentions nettes totales diminuent pendant le tour, +{MONTANT_PAR_ACTION} EUR par action nette retiree ; sinon, -{MONTANT_BAISSE} EUR.
+N29||Si les detentions totales apres les ordres sont comprises entre {DETENTIONS_MIN} et {DETENTIONS_MAX} actions inclusivement et ont augmente pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N30||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Si son cours a progresse lors des {NB_TOURS} tours precedents, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N31||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Si son cours a baisse au tour precedent, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N32||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Si sa hausse au tour precedent a atteint au moins {SEUIL_HAUSSE} %, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N33||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Si son cours a baisse d'au moins {SEUIL_BAISSE} EUR au tour precedent, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N34||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Si son cours a progresse lors de chacun des {NB_TOURS} tours precedents ou s'il a baisse lors de chacun d'eux, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N35||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Si l'amplitude de sa variation au tour precedent a depasse {SEUIL_AMPLITUDE} %, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N36||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Si son cours a rebondi au tour precedent apres une baisse le tour d'avant, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N37||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Lorsque son cours actuel est inferieur a {SEUIL_COURS_BAS} EUR, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N38||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Lorsque son cours actuel depasse {SEUIL_COURS_HAUT} EUR, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N39||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Lorsque son cours actuel est compris entre {COURS_MIN} et {COURS_MAX} EUR inclusivement, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N40||Si son cours est inferieur au cours moyen du marche, +{TAUX_HAUSSE} % ; sinon, -{TAUX_BAISSE} %.
+N41|A|Si son cours actuel est superieur d'au moins {SEUIL_ECART_COURS} % a celui de [CIBLE A], -{MONTANT_BAISSE} EUR ; sinon, +{MONTANT_HAUSSE} EUR.
+N42||Si ses achats depassent ses ventes pendant le tour, le cours gagne +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, il perd -{MONTANT_BASE} EUR. Si son cours a franchi {SEUIL_FRANCHISSEMENT} EUR a la hausse au tour precedent, utiliser plutot {MONTANT_RENFORCE} EUR dans le sens des ordres. A egalite, pas de variation.
+N43||Si son cours actuel est le plus bas du marche, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N44||Si personne n'a achete son action pendant le tour et que la majorite du marche a progresse au tour precedent, +{TAUX_HAUSSE} % ; sinon, -{TAUX_BAISSE} %.
+N45|A|Si ses achats depassent ceux de [CIBLE A] et que [CIBLE A] a baisse au tour precedent, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N46||Si aucune action n'a ete vendue pendant le tour et que ses detentions totales sont comprises entre {DETENTIONS_MIN} et {DETENTIONS_MAX} actions inclusivement, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N47|A|Si le volume d'achats de [CIBLE A] depasse le sien et que son cours a baisse au tour precedent, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N48|A|Si [CIBLE A] a baisse au tour precedent et que personne n'a vendu [CIBLE PRINCIPALE] pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N49||Si la majorite du marche a baisse au tour precedent et que ses achats depassent ses ventes pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a progresse au tour precedent, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
 `;
-        EXTRA_RULES_RAW.trim().split('\n').forEach(function(line) {
-            var parts = line.trim().split('|');
-            if (parts.length >= 7) {
-                RULE_TEMPLATES.push({
-                    id: parts.at(0), type: parts.at(1), k: parseInt(parts.at(2)),
-                    a: parseInt(parts.at(3)), c: parseInt(parts.at(4)),
-                    clue: parts.at(5), exp: parts.at(6)
-                });
-            }
+        var RULE_TEMPLATES = RULES_RAW.trim().split('\n').map(function(line) {
+    line = line.trim();
+            var parts = line.split('|');
+            if (parts.length !== 3) throw new Error('Invalid rule template: ' + line);
+            return {
+                id: parts[0],
+                type: parts[0],
+                targetSlots: parts[1] ? parts[1].split(',') : [],
+                clue: parts[2],
+                exp: parts[2]
+            };
         });
+        var RULESET_VERSION = 2;
+
+        function randomRuleInteger(min, max) {
+            return min + Math.floor(Math.random() * (max - min + 1));
+        }
+
+        function randomRuleStep(min, max, step) {
+            return min + Math.floor(Math.random() * ((max - min) / step + 1)) * step;
+        }
+
+        function randomRuleChoice(values) {
+            return values[Math.floor(Math.random() * values.length)];
+        }
+
+        function generateRuleParams(rule, allowShort) {
+            var detMinBounds = rule.id === 'N29' ? [2, 4] : [5, 8];
+            var detMaxBounds = rule.id === 'N29' ? [8, 14] : [12, 18];
+            var detMin = randomRuleInteger(detMinBounds[0], detMinBounds[1]);
+            var detMax = randomRuleInteger(detMaxBounds[0], detMaxBounds[1]);
+            while (detMax < detMin + 5) detMax = randomRuleInteger(detMaxBounds[0], detMaxBounds[1]);
+
+            var courseMin = randomRuleStep(100, 200, 10);
+            var courseMax = randomRuleStep(200, 400, 10);
+            while (courseMax < courseMin + 10) courseMax = randomRuleStep(200, 400, 10);
+
+            var baseAmount = randomRuleStep(10, 20, 10);
+            var reinforcedAmounts = baseAmount === 10 ? [20, 30] : [30];
+
+            return {
+                MONTANT_HAUSSE: randomRuleStep(10, 20, 10),
+                MONTANT_BAISSE: randomRuleStep(10, 20, 10),
+                MONTANT_PAR_ACTION: randomRuleStep(10, 20, 10),
+                TAUX_HAUSSE: randomRuleInteger(6, 20),
+                TAUX_BAISSE: randomRuleInteger(6, 20),
+                MONTANT_BASE: baseAmount,
+                MONTANT_RENFORCE: randomRuleChoice(reinforcedAmounts),
+                NB_TOURS: randomRuleInteger(2, 3),
+                SEUIL_HAUSSE: randomRuleInteger(8, 12),
+                SEUIL_BAISSE: randomRuleStep(10, 20, 10),
+                SEUIL_AMPLITUDE: randomRuleInteger(10, 20),
+                SEUIL_MARCHE_HAUT: randomRuleInteger(1, 3),
+                SEUIL_MARCHE_BAS: randomRuleInteger(1, 3),
+                ECART_MIN_ENTREPRISES: randomRuleInteger(1, 2),
+                ECART_MIN_ACTIONS: randomRuleInteger(1, 3),
+                SEUIL_VENTES: randomRuleInteger(2, 4),
+                SEUIL_VOLUME: randomRuleInteger(3, 7),
+                SEUIL_ACHATS_MIN: randomRuleInteger(1, 3),
+                MULTIPLICATEUR: randomRuleChoice([1.5, 2, 2.5]),
+                SEUIL_ECART_COURS: randomRuleInteger(5, 20),
+                SEUIL_VARIATION_DETENTIONS: randomRuleInteger(3, 5),
+                DETENTIONS_MIN: detMin,
+                DETENTIONS_MAX: detMax,
+                SEUIL_DETENTIONS_BASSES: randomRuleInteger(1, 2),
+                SEUIL_POSITION_NETTE: randomRuleInteger(allowShort ? -2 : 0, 2),
+                SEUIL_COURS_BAS: randomRuleStep(150, 250, 10),
+                SEUIL_COURS_HAUT: randomRuleStep(400, 600, 10),
+                COURS_MIN: courseMin,
+                COURS_MAX: courseMax,
+                SEUIL_FRANCHISSEMENT: randomRuleStep(200, 400, 10)
+            };
+        }
 
 
         var BOT_NAMES = ['🤖 Bot Ada', '🤖 Bot Alan', '🤖 Bot Grace', '🤖 Bot Linus', '🤖 Bot Marie', '🤖 Bot Nikola', '🤖 Bot Rosalind', '🤖 Bot Blaise'];
@@ -538,30 +588,6 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             container.innerHTML = html;
         }
 
-         function getDynamicThresholds(numPlayers) {
-            var n = Math.max(2, numPlayers || 4);
-            return {
-                N_MIN: Math.max(2, Math.round(n * 0.4)),
-                N_MID: Math.max(3, Math.round(n * 0.6)),
-                N_HIGH: Math.max(4, Math.round(n * 0.8)),
-                N_MKT: Math.max(6, Math.round(n * 1.5)),
-                HOLD_LOW: Math.max(4, Math.round(n * 1.5)),
-                HOLD_HIGH: Math.max(12, Math.round(n * 4.5))
-            };
-        }
-
-        function resolveDynamicThresholds(str, th) {
-            var res = str.replace(/ EUR/g, '€');
-            if (!th) return res;
-            return res
-                .replace(/\{N_MIN\}/g, th.N_MIN)
-                .replace(/\{N_MID\}/g, th.N_MID)
-                .replace(/\{N_HIGH\}/g, th.N_HIGH)
-                .replace(/\{N_MKT\}/g, th.N_MKT)
-                .replace(/\{HOLD_LOW\}/g, th.HOLD_LOW)
-                .replace(/\{HOLD_HIGH\}/g, th.HOLD_HIGH);
-        }
-
         function getTotalHoldings(players) {
             var tot = makeStockObj(0);
             if (!players) return tot;
@@ -575,7 +601,41 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             }
             return tot;
         }
-        function generateRandomRuleSet(stockCount) {
+
+        function getRuleTargetObjects(targetIds) {
+            var targets = {};
+            targetIds = targetIds || {};
+            Object.keys(targetIds).forEach(function(slot) {
+                var target = ALL_STOCKS.find(function(stock) { return stock.id === targetIds[slot]; });
+                if (target) targets[slot] = target;
+            });
+            return targets;
+        }
+
+        function enumerateRuleTargetIds(rule, sid, activeStocks) {
+            var assignments = [{}];
+            var slots = rule.targetSlots || [];
+            for (var i = 0; i < slots.length; i++) {
+                var nextAssignments = [];
+                for (var j = 0; j < assignments.length; j++) {
+                    for (var k = 0; k < activeStocks.length; k++) {
+                        var candidateId = activeStocks[k].id;
+                        if (candidateId === sid) continue;
+                        var alreadyUsed = Object.keys(assignments[j]).some(function(slot) {
+                            return assignments[j][slot] === candidateId;
+                        });
+                        if (alreadyUsed) continue;
+                        var assignment = Object.assign({}, assignments[j]);
+                        assignment[slots[i]] = candidateId;
+                        nextAssignments.push(assignment);
+                    }
+                }
+                assignments = nextAssignments;
+            }
+            return assignments;
+        }
+
+        function generateRandomRuleSet(stockCount, allowShort) {
             var indices = [];
             for (var i = 0; i < RULE_TEMPLATES.length; i++) indices.push(i);
             for (var j = indices.length - 1; j > 0; j--) {
@@ -586,19 +646,21 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             }
             var ruleSet = {};
             var ruleTargets = {};
+            var ruleParams = {};
+            var activeStocks = ALL_STOCKS.slice(0, stockCount);
             for (var k = 0; k < stockCount; k++) {
-                var sid = ALL_STOCKS[k].id;
+                var sid = activeStocks[k].id;
                 var rIdx = indices[k];
+                var rule = RULE_TEMPLATES[rIdx];
                 ruleSet[sid] = rIdx;
-                if (RULE_TEMPLATES[rIdx].clue.indexOf('[TARGET]') !== -1) {
-                    var others = [];
-                    for (var m = 0; m < stockCount; m++) {
-                        if (m !== k) others.push(ALL_STOCKS[m].id);
-                    }
-                    ruleTargets[sid] = others[Math.floor(Math.random() * others.length)];
+                ruleParams[sid] = generateRuleParams(rule, allowShort);
+                var possibleTargets = enumerateRuleTargetIds(rule, sid, activeStocks);
+                if (!possibleTargets.length) {
+                    throw new Error('No valid target assignment for rule ' + rule.id);
                 }
+                ruleTargets[sid] = possibleTargets[Math.floor(Math.random() * possibleTargets.length)];
             }
-            return { ruleSet: ruleSet, ruleTargets: ruleTargets };
+            return { ruleSet: ruleSet, ruleTargets: ruleTargets, ruleParams: ruleParams };
         }
         function getRevealStage(turn, maxTurns) {
             var m = maxTurns || 24;
@@ -652,10 +714,32 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             return hash >>> 0;
         }
 
-        function getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed) {
-            var resolved = resolveDynamicThresholds(rawTemplate, thresholds);
-            var targetName = targetObj ? targetObj.name : '';
-            var fullText = resolved.replace(/\[TARGET\]/g, targetName);
+        function formatRuleParameter(value) {
+            return typeof value === 'number' && !Number.isInteger(value) ? String(value).replace('.', ',') : String(value);
+        }
+
+        function formatRuleText(templateStr, stockObj, targetObjects, params) {
+            var result = templateStr.replace(/\{([A-Z_]+)\}/g, function(token, parameter) {
+                if (!params || !Object.prototype.hasOwnProperty.call(params, parameter)) {
+                    throw new Error('Missing rule parameter: ' + parameter);
+                }
+                return formatRuleParameter(params[parameter]);
+            });
+            result = result.replace(/\[CIBLE PRINCIPALE\]/g, stockObj.name);
+            result = result.replace(/\[CIBLE ([AB])\]/g, function(token, slot) {
+                var target = targetObjects && targetObjects[slot];
+                if (!target) throw new Error('Missing rule target: ' + slot);
+                return target.name;
+            });
+            result = result.replace(/\s+EUR\b/g, ' €');
+            if (/\{[A-Z_]+\}|\[CIBLE/.test(result)) {
+                throw new Error('Unresolved placeholder in rule: ' + result);
+            }
+            return result;
+        }
+
+        function getRuleRevealInfo(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed) {
+            var fullText = formatRuleText(rawTemplate, stockObj, targetObjects, params);
             var stage = getRevealStage(turn, maxTurns);
             var tokens = fullText.split(/\s+/);
             var wordInfos = [];
@@ -704,8 +788,8 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             return { tokens: wordInfos, stage: stage, fullText: fullText };
         }
 
-        function renderEncryptedRuleHTML(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed) {
-            var revealInfo = getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed);
+        function renderEncryptedRuleHTML(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed) {
+            var revealInfo = getRuleRevealInfo(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed);
             var htmlParts = [];
             var nextRevealIndex = -1;
 
@@ -732,8 +816,8 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             return htmlParts.join(' ');
         }
 
-        function getVisibleRuleWords(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed) {
-            var revealInfo = getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed);
+        function getVisibleRuleWords(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed) {
+            var revealInfo = getRuleRevealInfo(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed);
             var visibleWords = [];
             for (var i = 0; i < revealInfo.tokens.length; i++) {
                 var info = revealInfo.tokens[i];
@@ -756,187 +840,336 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             return true;
         }
 
-        function formatRuleText(templateStr, stockObj, targetObj, thresholds) {
-            var res = resolveDynamicThresholds(templateStr, thresholds);
-            res = res.replace(/\{NAME\}/g, stockObj.name).replace(/\{SEC\}/g, stockObj.sector);
-            if (targetObj) res = res.replace(/\[TARGET\]/g, targetObj.name);
-            return res;
-        }
-
-        function evaluateRule(rule, sid, p, pd, b, s, t, sc, act, tid, hold, th, olderDiffs) {
-            var type = rule.type;
-            var a = rule.a || 0;
-            var c = rule.c || 0;
-            th = th || getDynamicThresholds(4);
-            olderDiffs = olderDiffs || makeStockObj(0);
-            var v = rule.v ? (th[rule.v] || 0) : (rule.k || 0);
-
-            if (type === 'buy_linear') return p[sid] + Math.round(a + (b[sid] / sc) * c);
-            if (type === 'net_linear') return p[sid] + Math.round(((b[sid] - s[sid]) / sc) * a);
-            if (type === 'sell_zero') return p[sid] + (s[sid] === 0 ? a : c);
-            if (type === 'buy_zero') return p[sid] + (b[sid] === 0 ? a : c);
-            if (type === 'ord_zero') return p[sid] + ((b[sid] + s[sid]) === 0 ? a : c);
-            if (type === 'ord_min') return p[sid] + ((b[sid] + s[sid]) >= v ? a : c);
-            if (type === 'buy_gt_sell') return p[sid] + (b[sid] > s[sid] ? a : c);
-            if (type === 'sell_gt_buy') return p[sid] + (s[sid] > b[sid] ? a : c);
-            if (type === 'buy_min') return p[sid] + (b[sid] >= v ? a : c);
-            if (type === 'sell_min') return p[sid] + (s[sid] >= v ? a : c);
-            if (type === 'snowball_sell') {
-                if (s[sid] > 0) return p[sid] + (rule.k || -20);
-                return p[sid] + (p[sid] > 100 ? a : c);
-            }
-            if (type === 'two_up_or_nosell') {
-                return p[sid] + (s[sid] === 0 || (pd[sid] > 0 && olderDiffs[sid] > 0) ? a : c);
-            }
-            if (type === 'two_down_or_sell') {
-                return p[sid] + ((pd[sid] < 0 && olderDiffs[sid] < 0) || s[sid] >= v ? a : c);
-            }
-            if (type === 'invert_prev') {
-                return p[sid] + (pd[sid] >= 0 ? a : c);
-            }
-            if (type === 'inertia_active') {
-                if (s[sid] > 0) return p[sid] + c;
-                if (b[sid] > 0 && s[sid] === 0) return p[sid] + a;
-                var clamped = Math.max(-25, Math.min(25, pd[sid]));
-                return p[sid] + (t === 1 ? 10 : clamped);
-            }
-            if (type === 'prev_ge') return p[sid] + (pd[sid] >= rule.k ? a : c);
-            if (type === 'prev_le') return p[sid] + (pd[sid] <= rule.k ? a : c);
-            if (type === 'cap_reset') {
-                var v1 = p[sid] + (b[sid] >= 1 ? a : -10);
-                return v1 > rule.k ? v1 + c : v1;
-            }
-            if (type === 'cap_drop') {
-                var v2 = p[sid] + (b[sid] >= s[sid] ? a : -10);
-                return v2 >= rule.k ? v2 + c : v2;
-            }
-            if (type === 'magnet') {
-                if (p[sid] < rule.k) return p[sid] + a;
-                if (p[sid] > rule.k) return p[sid] + c;
-                return p[sid] + (rule.k === 100 ? 10 : 5);
-            }
-            if (type === 'floor_bounce') return p[sid] + (p[sid] < rule.k ? a : c);
-            if (type === 'ceil_block') return p[sid] + (p[sid] <= rule.k ? a : c);
-            if (type === 'dead_zone') return p[sid] + (p[sid] >= 90 && p[sid] <= 110 ? a : c);
-            if (type === 'low_bounce') return p[sid] + (p[sid] <= rule.k ? a : c);
-            if (type === 'below_avg' || type === 'above_avg') {
-                var sumP = 0;
-                for (var i1 = 0; i1 < act.length; i1++) sumP += p[act[i1].id];
-                var avgP = sumP / act.length;
-                var condAvg = (type === 'below_avg') ? (p[sid] < avgP) : (p[sid] > avgP);
-                return p[sid] + (condAvg ? a : c);
-            }
-            if (type === 'turn_odd') return p[sid] + (t % 2 !== 0 ? a : c);
-            if (type === 'turn_even') return p[sid] + (t % 2 === 0 ? a : c);
-            if (type === 'turn_mod3') return p[sid] + (t % 3 === 0 ? a : c);
-            if (type === 'early_late') return p[sid] + (t <= rule.k ? a : c);
-            if (type === 'late_early') return p[sid] + (t <= rule.k ? a : c);
-            if (type === 'turn_accel') return p[sid] + (b[sid] >= 1 ? t * a : c);
-            if (type === 'turn_decay') return p[sid] + (b[sid] >= s[sid] ? Math.max(5, a - t) : c);
-            if (type === 'prev_gain_le') return p[sid] + (pd[sid] < rule.k ? a : c);
-            if (type === 'most_bought') {
-                var maxB = 0;
-                for (var i2 = 0; i2 < act.length; i2++) if (b[act[i2].id] > maxB) maxB = b[act[i2].id];
-                return p[sid] + (b[sid] === maxB && maxB > 0 ? a : c);
-            }
-            if (type === 'least_bought') {
-                var minB = Infinity;
-                for (var i3 = 0; i3 < act.length; i3++) if (b[act[i3].id] < minB) minB = b[act[i3].id];
-                return p[sid] + (b[sid] === minB ? a : c);
-            }
-            if (type === 'most_sold') {
-                var maxS = 0;
-                for (var i4 = 0; i4 < act.length; i4++) if (s[act[i4].id] > maxS) maxS = s[act[i4].id];
-                return p[sid] + (s[sid] === maxS && maxS > 0 ? a : c);
-            }
-            if (type === 'least_sold') {
-                var minS = Infinity;
-                for (var i5 = 0; i5 < act.length; i5++) if (s[act[i5].id] < minS) minS = s[act[i5].id];
-                return p[sid] + (s[sid] === minS ? a : c);
-            }
-            if (type === 'min_price_react') {
-                var minP = Infinity;
-                for (var j1 = 0; j1 < act.length; j1++) if (p[act[j1].id] < minP) minP = p[act[j1].id];
-                return p[sid] + (rule.k - minP);
-            }
-            if (type === 'max_price_cap') {
-                var maxP = 0;
-                for (var j2 = 0; j2 < act.length; j2++) if (p[act[j2].id] > maxP) maxP = p[act[j2].id];
-                return p[sid] + (maxP > rule.k ? a : c);
-            }
-            if (type === 'mkt_refuge' || type === 'mkt_cyclic') {
-                var sumPd = 0;
-                for (var j3 = 0; j3 < act.length; j3++) sumPd += pd[act[j3].id];
-                var condPd = (type === 'mkt_refuge') ? (t > 1 && sumPd < 0) : (sumPd > 0);
-                return p[sid] + (condPd ? a : c);
-            }
-            if (type === 'rich_tax') {
-                var topP = 0;
-                for (var j4 = 0; j4 < act.length; j4++) if (p[act[j4].id] > topP) topP = p[act[j4].id];
-                return p[sid] + (p[sid] === topP ? a : c);
-            }
-            if (type === 'mkt_vol_min') {
-                var totOrd = 0;
-                for (var j5 = 0; j5 < act.length; j5++) totOrd += b[act[j5].id] + s[act[j5].id];
-                return p[sid] + (totOrd >= v ? a : c);
-            }
-            if (type === 'cheap_shield') {
-                var lowP = Infinity;
-                for (var j6 = 0; j6 < act.length; j6++) if (p[act[j6].id] < lowP) lowP = p[act[j6].id];
-                return p[sid] + (p[sid] > lowP ? a : c);
-            }
-            if (type === 'copy_target') return p[sid] + (t === 1 || pd[tid] === 0 ? a : pd[tid]);
-            if (type === 'opp_target') return p[sid] + (t === 1 || pd[tid] === 0 ? a : -pd[tid]);
-            if (type === 'target_down') return p[sid] + (t > 1 && pd[tid] < 0 ? a : c);
-            if (type === 'target_up') return p[sid] + (t > 1 && pd[tid] > 0 ? a : c);
-            if (type === 'gt_target_price') return p[sid] + (p[sid] > p[tid] ? a : c);
-            if (type === 'lt_target_price') return p[sid] + (p[sid] < p[tid] ? a : c);
-            if (type === 'maj_market') {
-                if (t <= 1) return p[sid];
-                var upCnt = 0, downCnt = 0;
-                for (var j7 = 0; j7 < act.length; j7++) {
-                    if (pd[act[j7].id] > 0) upCnt++;
-                    else if (pd[act[j7].id] < 0) downCnt++;
+        function getRecentPriceChanges(data, activeStocks) {
+            var recent = {};
+            for (var i = 0; i < activeStocks.length; i++) {
+                var sid = activeStocks[i].id;
+                var changes = [((data.prevDiffs || {})[sid] || 0)];
+                var history = data.history || [];
+                for (var h = history.length - 2; h > 0; h--) {
+                    changes.push(history[h][sid] - history[h - 1][sid]);
                 }
-                if (upCnt > act.length / 2) return p[sid] + a;
-                if (downCnt > act.length / 2) return p[sid] + c;
-                return p[sid];
+                recent[sid] = changes;
             }
-            if (type === 'hold_pressure') {
-                var h1 = (hold && hold[sid]) ? hold[sid] : 0;
-                return p[sid] + (h1 === 0 ? c : h1 * a);
-            }
-            if (type === 'duel_buy_target') return p[sid] + (b[sid] > b[tid] ? a : c);
-            if (type === 'duel_sell_target') return p[sid] + (s[sid] < s[tid] ? a : c);
-            if (type === 'hold_zone') {
-                var h2 = (hold && hold[sid]) ? hold[sid] : 0;
-                return p[sid] + (h2 >= th.HOLD_LOW && h2 <= th.HOLD_HIGH ? a : c);
-            }
-
-            return p[sid];
+            return recent;
         }
 
-        function computeNextPrices(data, totalBuys, totalSells, numPlayers, manips, postHoldings) {
+        function getMarketIndexHistory(history, activeStocks) {
+            var indices = [];
+            for (var i = 1; i < history.length; i++) {
+                var totalPercent = 0;
+                for (var j = 0; j < activeStocks.length; j++) {
+                    var sid = activeStocks[j].id;
+                    var before = Math.max(1, history[i - 1][sid] || 1);
+                    totalPercent += (((history[i][sid] || before) - before) / before) * 100;
+                }
+                indices.push(totalPercent / activeStocks.length);
+            }
+            return indices;
+        }
+
+        function evaluateRule(rule, context) {
+            if (!rule) throw new Error('Cannot evaluate a missing rule');
+            var sid = context.sid;
+            var prices = context.prices;
+            var previousDiffs = context.previousDiffs || makeStockObj(0);
+            var buys = context.buys || makeStockObj(0);
+            var sells = context.sells || makeStockObj(0);
+            var activeStocks = context.activeStocks;
+            var targets = context.targets || {};
+            var params = context.params;
+            var holdingsBefore = context.holdingsBefore || makeStockObj(0);
+            var holdingsAfter = context.holdingsAfter || holdingsBefore;
+            var recentChanges = context.recentChanges || {};
+            var marketIndexHistory = context.marketIndexHistory || [];
+            var price = prices[sid];
+            var change = previousDiffs[sid] || 0;
+            var previousPrice = Math.max(1, price - change);
+            var previousPercent = change / previousPrice * 100;
+            var netOrders = (buys[sid] || 0) - (sells[sid] || 0);
+            var holdingChange = (holdingsAfter[sid] || 0) - (holdingsBefore[sid] || 0);
+            var holdingTotal = holdingsAfter[sid] || 0;
+            var totalBuys = 0;
+            var totalSells = 0;
+            var upCount = 0;
+            var downCount = 0;
+            var percentTotal = 0;
+            var priceTotal = 0;
+            for (var i = 0; i < activeStocks.length; i++) {
+                var stockId = activeStocks[i].id;
+                totalBuys += buys[stockId] || 0;
+                totalSells += sells[stockId] || 0;
+                priceTotal += prices[stockId];
+                var stockChange = previousDiffs[stockId] || 0;
+                var stockPreviousPrice = Math.max(1, prices[stockId] - stockChange);
+                percentTotal += stockChange / stockPreviousPrice * 100;
+                if (stockChange > 0) upCount++;
+                else if (stockChange < 0) downCount++;
+            }
+
+            var marketIndex = percentTotal / activeStocks.length;
+            var delta;
+            var previous = recentChanges[sid] || [change];
+            function fixedOutcome(up) {
+                return up ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+            }
+            function percentOutcome(up) {
+                return Math.round(price * (up ? params.TAUX_HAUSSE : -params.TAUX_BAISSE) / 100);
+            }
+            function flowOutcome(amount) {
+                return netOrders > 0 ? amount : (netOrders < 0 ? -amount : 0);
+            }
+            function targetId(slot) {
+                var id = targets[slot];
+                if (!id || prices[id] === undefined) throw new Error('Missing active target ' + slot + ' for ' + rule.id);
+                return id;
+            }
+
+            switch (rule.id) {
+                case 'N01':
+                    delta = upCount > activeStocks.length / 2 ? percentOutcome(true) :
+                        (downCount > activeStocks.length / 2 ? percentOutcome(false) : 0);
+                    break;
+                case 'N02':
+                    delta = percentOutcome(marketIndex > 0);
+                    break;
+                case 'N03':
+                    delta = upCount >= downCount ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N04':
+                    delta = upCount - downCount >= params.ECART_MIN_ENTREPRISES ? params.MONTANT_HAUSSE :
+                        (downCount - upCount >= params.ECART_MIN_ENTREPRISES ? -params.MONTANT_BAISSE : 0);
+                    break;
+                case 'N05':
+                    delta = marketIndex > params.SEUIL_MARCHE_HAUT ? percentOutcome(true) :
+                        (marketIndex < -params.SEUIL_MARCHE_BAS ? percentOutcome(false) : 0);
+                    break;
+                case 'N06':
+                    delta = totalBuys > totalSells ? percentOutcome(true) :
+                        (totalSells > totalBuys ? percentOutcome(false) : 0);
+                    break;
+                case 'N07':
+                    var indexStart = Math.max(0, marketIndexHistory.length - params.NB_TOURS);
+                    var indexWindow = marketIndexHistory.slice(indexStart);
+                    var indexAverage = indexWindow.length ? indexWindow.reduce(function(sum, value) { return sum + value; }, 0) / indexWindow.length : 0;
+                    delta = marketIndex > indexAverage ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N08':
+                    delta = percentOutcome((previousDiffs[targetId('A')] || 0) > 0);
+                    break;
+                case 'N09':
+                    delta = (buys[sid] || 0) > (buys[targetId('A')] || 0) ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N10':
+                    delta = (sells[sid] || 0) < (sells[targetId('A')] || 0) ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N11': {
+                    var compareId = targetId('A');
+                    var compareDiff = previousDiffs[compareId] || 0;
+                    var compareRate = compareDiff / Math.max(1, prices[compareId] - compareDiff) * 100;
+                    delta = previousPercent > compareRate ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                }
+                case 'N12': {
+                    var priceTarget = targetId('A');
+                    delta = (price[sid] - prices[priceTarget]) / Math.max(1, prices[priceTarget]) * 100 >= params.SEUIL_ECART_COURS ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                }
+                case 'N13':
+                    delta = (previousDiffs[targetId('A')] || 0) < 0 && (previousDiffs[targetId('B')] || 0) > 0 ?
+                        percentOutcome(true) : percentOutcome(false);
+                    break;
+                case 'N14': {
+                    var targetA = targetId('A');
+                    var targetB = targetId('B');
+                    delta = ((previousDiffs[targetA] || 0) + (previousDiffs[targetB] || 0)) / 2 > 0 ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                }
+                case 'N15':
+                    delta = (buys[sid] || 0) > (sells[sid] || 0) ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N16':
+                    delta = (buys[sid] || 0) === 0 ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N17':
+                    delta = (sells[sid] || 0) >= params.SEUIL_VENTES ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N18':
+                    delta = netOrders * params.MONTANT_PAR_ACTION;
+                    break;
+                case 'N19':
+                    delta = (buys[sid] || 0) + (sells[sid] || 0) >= params.SEUIL_VOLUME ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N20':
+                    delta = (buys[sid] || 0) - totalBuys / activeStocks.length >= params.ECART_MIN_ACTIONS ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N21':
+                    delta = totalBuys >= params.SEUIL_ACHATS_MIN && totalBuys >= params.MULTIPLICATEUR * totalSells ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N22':
+                    delta = (buys[sid] || 0) + (sells[sid] || 0) === 0 ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N23':
+                    delta = -holdingChange * params.MONTANT_PAR_ACTION;
+                    break;
+                case 'N24':
+                    delta = holdingTotal >= params.DETENTIONS_MIN && holdingTotal <= params.DETENTIONS_MAX ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N25':
+                    delta = holdingChange >= params.SEUIL_VARIATION_DETENTIONS ?
+                        -holdingChange * params.MONTANT_PAR_ACTION :
+                        (holdingChange <= -params.SEUIL_VARIATION_DETENTIONS ?
+                            -holdingChange * params.MONTANT_PAR_ACTION : -params.MONTANT_BAISSE);
+                    break;
+                case 'N26':
+                    delta = holdingTotal < params.SEUIL_DETENTIONS_BASSES ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N27':
+                    delta = holdingTotal === params.SEUIL_POSITION_NETTE ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N28':
+                    delta = holdingChange < 0 ? -holdingChange * params.MONTANT_PAR_ACTION : -params.MONTANT_BAISSE;
+                    break;
+                case 'N29':
+                    delta = holdingTotal >= params.DETENTIONS_MIN && holdingTotal <= params.DETENTIONS_MAX && holdingChange > 0 ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N30': {
+                    var sustainedUp = previous.length >= params.NB_TOURS && previous.slice(0, params.NB_TOURS).every(function(value) { return value > 0; });
+                    delta = flowOutcome(sustainedUp ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                }
+                case 'N31':
+                    delta = flowOutcome(change < 0 ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                case 'N32':
+                    delta = flowOutcome(previousPercent >= params.SEUIL_HAUSSE ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                case 'N33':
+                    delta = flowOutcome(change <= -params.SEUIL_BAISSE ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                case 'N34': {
+                    var sequence = previous.slice(0, params.NB_TOURS);
+                    var trendRun = sequence.length === params.NB_TOURS &&
+                        (sequence.every(function(value) { return value > 0; }) || sequence.every(function(value) { return value < 0; }));
+                    delta = flowOutcome(trendRun ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                }
+                case 'N35':
+                    delta = flowOutcome(Math.abs(previousPercent) > params.SEUIL_AMPLITUDE ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                case 'N36':
+                    delta = flowOutcome(change > 0 && previous[1] < 0 ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                case 'N37':
+                    delta = flowOutcome(price < params.SEUIL_COURS_BAS ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                case 'N38':
+                    delta = flowOutcome(price > params.SEUIL_COURS_HAUT ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                case 'N39':
+                    delta = flowOutcome(price >= params.COURS_MIN && price <= params.COURS_MAX ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                case 'N40':
+                    delta = percentOutcome(price < priceTotal / activeStocks.length);
+                    break;
+                case 'N41': {
+                    var relativeTarget = targetId('A');
+                    delta = price >= prices[relativeTarget] * (1 + params.SEUIL_ECART_COURS / 100) ?
+                        -params.MONTANT_BAISSE : params.MONTANT_HAUSSE;
+                    break;
+                }
+                case 'N42': {
+                    var previousClose = price - change;
+                    var crossedUp = change > 0 && previousClose < params.SEUIL_FRANCHISSEMENT && price >= params.SEUIL_FRANCHISSEMENT;
+                    delta = flowOutcome(crossedUp ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
+                    break;
+                }
+                case 'N43': {
+                    var lowestPrice = Math.min.apply(null, activeStocks.map(function(stock) { return prices[stock.id]; }));
+                    delta = price === lowestPrice ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                }
+                case 'N44':
+                    delta = (buys[sid] || 0) === 0 && upCount > activeStocks.length / 2 ?
+                        percentOutcome(true) : percentOutcome(false);
+                    break;
+                case 'N45': {
+                    var buyTarget = targetId('A');
+                    delta = (buys[sid] || 0) > (buys[buyTarget] || 0) && (previousDiffs[buyTarget] || 0) < 0 ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                }
+                case 'N46':
+                    delta = totalSells === 0 && holdingTotal >= params.DETENTIONS_MIN && holdingTotal <= params.DETENTIONS_MAX ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N47': {
+                    var buyCompare = targetId('A');
+                    delta = (buys[buyCompare] || 0) > (buys[sid] || 0) && change < 0 ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                }
+                case 'N48':
+                    delta = (previousDiffs[targetId('A')] || 0) < 0 && (sells[sid] || 0) === 0 ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N49':
+                    delta = downCount > activeStocks.length / 2 && netOrders > 0 ?
+                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                case 'N50':
+                    delta = holdingChange < 0 && change > 0 ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
+                    break;
+                default:
+                    throw new Error('Unknown rule: ' + rule.id);
+            }
+            return price + delta;
+        }
+
+        function buildRuleEvaluationContext(data, sid, activeStocks, buys, sells, holdingsAfter, targets, params) {
+            return {
+                sid: sid,
+                prices: data.prices,
+                previousDiffs: data.prevDiffs || makeStockObj(0),
+                buys: buys,
+                sells: sells,
+                activeStocks: activeStocks,
+                targets: targets,
+                params: params,
+                holdingsBefore: getTotalHoldings(data.players),
+                holdingsAfter: holdingsAfter,
+                recentChanges: getRecentPriceChanges(data, activeStocks),
+                marketIndexHistory: getMarketIndexHistory(data.history || [], activeStocks)
+            };
+        }
+
+        function computeNextPrices(data, totalBuys, totalSells, manips, postHoldings) {
             var stockCount = data.stockCount || 4;
             var activeStocks = ALL_STOCKS.slice(0, stockCount);
-            var scale = Math.max(1, numPlayers / 3);
-            var th = data.thresholds || getDynamicThresholds(numPlayers);
-            var olderDiffs = makeStockObj(0);
-            if (data.history && data.history.length > 2) {
-                for (var h = 0; h < activeStocks.length; h++) {
-                    var historyId = activeStocks[h].id;
-                    olderDiffs[historyId] = data.history[data.history.length - 2][historyId] - data.history[data.history.length - 3][historyId];
-                }
-            }
             var next = Object.assign({}, data.prices);
-            var ruleSet = data.ruleSet;
+            var ruleSet = data.ruleSet || {};
             var ruleTargets = data.ruleTargets || {};
+            var ruleParams = data.ruleParams || {};
+            var holdingsAfter = postHoldings || getTotalHoldings(data.players);
 
             for (var i = 0; i < activeStocks.length; i++) {
                 var sid = activeStocks[i].id;
                 var ruleObj = RULE_TEMPLATES[ruleSet[sid]];
-                var tid = ruleTargets[sid] || activeStocks[(i + 1) % activeStocks.length].id;
-                var rawNext = evaluateRule(ruleObj, sid, data.prices, data.prevDiffs, totalBuys, totalSells, data.turn, scale, activeStocks, tid, postHoldings, th, olderDiffs);
+                var targetIds = ruleTargets[sid] || {};
+                var params = ruleParams[sid];
+                if (!params) throw new Error('Missing parameters for ' + sid);
+                var context = buildRuleEvaluationContext(data, sid, activeStocks, totalBuys, totalSells, holdingsAfter, targetIds, params);
+                var rawNext = evaluateRule(ruleObj, context);
                 var manipDelta = (manips && manips[sid]) ? manips[sid] : 0;
                 next[sid] = Math.max(1, rawNext + manipDelta);
             }
@@ -951,18 +1184,10 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             var allowShort = !!data.allowShort;
             var minPos = allowShort ? -10 : 0;
             var prices = data.prices;
-            var prevDiffs = data.prevDiffs || makeStockObj(0);
             var numPlayers = Object.keys(data.players).length;
-            var scale = Math.max(1, numPlayers / 3);
-            var thresholds = data.thresholds || getDynamicThresholds(numPlayers);
             var ruleTargets = data.ruleTargets || {};
-            var olderDiffs = makeStockObj(0);
-            if (data.history && data.history.length > 2) {
-                for (var h = 0; h < activeStocks.length; h++) {
-                    var historyId = activeStocks[h].id;
-                    olderDiffs[historyId] = data.history[data.history.length - 2][historyId] - data.history[data.history.length - 3][historyId];
-                }
-            }
+            var ruleParams = data.ruleParams || {};
+            var holdingsBefore = getTotalHoldings(data.players);
 
             var order = makeStockObj(0);
             var cash = bot.cash;
@@ -1006,33 +1231,34 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             for (var sIdx = 0; sIdx < activeStocks.length; sIdx++) {
                 var stId = activeStocks[sIdx].id;
                 var actualRule = RULE_TEMPLATES[data.ruleSet[stId]];
-                var actualTargetId = ruleTargets[stId];
-                var actualTarget = actualTargetId ? ALL_STOCKS.find(function(stock) { return stock.id === actualTargetId; }) : null;
+                var actualTargets = getRuleTargetObjects(ruleTargets[stId]);
+                var actualParams = ruleParams[stId];
+                if (!actualParams) throw new Error('Missing rule parameters for bot inference: ' + stId);
                 var revealSeed = roomCode + ':' + stId;
-                var visibleWords = getVisibleRuleWords(actualRule.clue, actualTarget, data.turn, data.maxTurns, thresholds, revealSeed);
+                var visibleWords = getVisibleRuleWords(actualRule.clue, activeStocks[sIdx], actualTargets, actualParams, data.turn, data.maxTurns, revealSeed);
                 var candidatesRules = [];
                 for (var rIdx = 0; rIdx < RULE_TEMPLATES.length; rIdx++) {
                     var rule = RULE_TEMPLATES[rIdx];
-                    var candidateTargetIds = [stId];
-                    if (rule.clue.indexOf('[TARGET]') !== -1) {
-                        candidateTargetIds = [];
-                        for (var targetIdx = 0; targetIdx < activeStocks.length; targetIdx++) {
-                            if (activeStocks[targetIdx].id !== stId) candidateTargetIds.push(activeStocks[targetIdx].id);
-                        }
-                    }
-
-                    for (var candidateIdx = 0; candidateIdx < candidateTargetIds.length; candidateIdx++) {
-                        var candidateTargetId = candidateTargetIds[candidateIdx];
-                        var candidateTarget = ALL_STOCKS.find(function(stock) { return stock.id === candidateTargetId; });
-                        var candidateWords = getVisibleRuleWords(rule.clue, candidateTarget, data.turn, data.maxTurns, thresholds, revealSeed);
+                    var targetAssignments = enumerateRuleTargetIds(rule, stId, activeStocks);
+                    for (var candidateIdx = 0; candidateIdx < targetAssignments.length; candidateIdx++) {
+                        var candidateTargets = getRuleTargetObjects(targetAssignments[candidateIdx]);
+                        var candidateWords = getVisibleRuleWords(rule.clue, activeStocks[sIdx], candidateTargets, actualParams, data.turn, data.maxTurns, revealSeed);
                         if (containsVisibleRuleWords(candidateWords, visibleWords)) {
-                            candidatesRules.push({ rule: rule, targetId: candidateTargetId });
+                            candidatesRules.push({ rule: rule, targets: targetAssignments[candidateIdx], params: actualParams });
                         }
                     }
                 }
-                plausibleRulesByStock[stId] = candidatesRules.length ? candidatesRules : RULE_TEMPLATES.map(function(rule) {
-                    return { rule: rule, targetId: stId };
-                });
+                if (candidatesRules.length) {
+                    plausibleRulesByStock[stId] = candidatesRules;
+                } else {
+                    plausibleRulesByStock[stId] = RULE_TEMPLATES.reduce(function(all, rule) {
+                        var assignments = enumerateRuleTargetIds(rule, stId, activeStocks);
+                        for (var assignmentIdx = 0; assignmentIdx < assignments.length; assignmentIdx++) {
+                            all.push({ rule: rule, targets: assignments[assignmentIdx], params: actualParams });
+                        }
+                        return all;
+                    }, []);
+                }
             }
 
             var actions = [];
@@ -1059,7 +1285,13 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                         if (q < 0) simS[targetId] += Math.abs(q);
 
                         var candidate = rulesList[rl];
-                        var nextP = Math.max(1, evaluateRule(candidate.rule, targetId, prices, prevDiffs, simB, simS, data.turn, scale, activeStocks, candidate.targetId, getTotalHoldings(data.players), thresholds, olderDiffs));
+                        var simHoldings = Object.assign({}, holdingsBefore);
+                        for (var holdingsIdx = 0; holdingsIdx < activeStocks.length; holdingsIdx++) {
+                            var holdingsId = activeStocks[holdingsIdx].id;
+                            simHoldings[holdingsId] = (simHoldings[holdingsId] || 0) + (simB[holdingsId] || 0) - (simS[holdingsId] || 0);
+                        }
+                        var context = buildRuleEvaluationContext(data, targetId, activeStocks, simB, simS, simHoldings, candidate.targets, candidate.params);
+                        var nextP = Math.max(1, evaluateRule(candidate.rule, context));
                         totalPredDelta += (nextP - prices[targetId]);
                     }
 
@@ -1098,6 +1330,7 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
         var isHost = localStorage.getItem('msm_isHost') === 'true';
         var roomData = null;
         var lastShownTurn = 0;
+        var incompatibleRulesNoticeShown = false;
         var pendingOrders = {};
         var timerInterval = null;
         var lastAutoSubmittedTurn = 0;
@@ -1337,6 +1570,13 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 roomData = snap.val();
                 if (!roomData.players || !roomData.players[myId]) return;
                 isHost = roomData.host === myId;
+                if ((roomData.status === 'playing' || roomData.status === 'ended') && roomData.rulesVersion !== RULESET_VERSION) {
+                    if (!incompatibleRulesNoticeShown) {
+                        incompatibleRulesNoticeShown = true;
+                        alert("Cette partie utilise l'ancien format de règles et ne peut pas être reprise avec cette version. Créez un nouveau salon pour jouer avec les nouvelles règles.");
+                    }
+                    return;
+                }
                 render();
 
                 if (isHost && roomData.status === 'playing' && roomData.players) {
@@ -1355,17 +1595,18 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             var numPlayers = playerIds.length;
             var stockCount = Math.min(8, Math.max(4, numPlayers));
             var startCash = stockCount >= 6 ? 1500 : 1000;
-            var gen = generateRandomRuleSet(stockCount);
+            var gen = generateRandomRuleSet(stockCount, roomData.allowShort);
             var ruleSet = gen.ruleSet;
             var ruleTargets = gen.ruleTargets;
-            var thresholds = getDynamicThresholds(numPlayers);
+            var ruleParams = gen.ruleParams;
 
             var tempRoom = Object.assign({}, roomData, {
                 stockCount: stockCount,
                 startCash: startCash,
                 ruleSet: ruleSet,
                 ruleTargets: ruleTargets,
-                thresholds: thresholds
+                ruleParams: ruleParams,
+                rulesVersion: RULESET_VERSION
             });
 
             var updates = {
@@ -1374,7 +1615,8 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 startCash: startCash,
                 ruleSet: ruleSet,
                 ruleTargets: ruleTargets,
-                thresholds: thresholds
+                ruleParams: ruleParams,
+                rulesVersion: RULESET_VERSION
             };
             if (roomData.turnDuration > 0) {
                 updates['turnEndTime'] = Date.now() + (roomData.turnDuration * 1000);
@@ -1730,12 +1972,13 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             document.getElementById('decrypt-badge').innerText = badgeTxt;
 
             var ruleTargets = roomData.ruleTargets || {};
-            var th = roomData.thresholds || getDynamicThresholds(Object.keys(roomData.players).length);
+            var ruleParams = roomData.ruleParams || {};
             document.getElementById('encrypted-rules-list').innerHTML = activeStocks.map(function(st) {
                 var rObj = RULE_TEMPLATES[roomData.ruleSet[st.id]];
-                var tObj = ruleTargets[st.id] ? ALL_STOCKS.find(function(x) { return x.id === ruleTargets[st.id]; }) : null;
+                var params = ruleParams[st.id];
+                if (!params) throw new Error('Missing rule parameters for ' + st.id);
                 var revealSeed = roomCode + ':' + st.id;
-                var encHTML = renderEncryptedRuleHTML(rObj.clue, tObj, roomData.turn, roomData.maxTurns, th, revealSeed);
+                var encHTML = renderEncryptedRuleHTML(rObj.clue, st, getRuleTargetObjects(ruleTargets[st.id]), params, roomData.turn, roomData.maxTurns, revealSeed);
                 return '<div class="rule-row"><span class="' + st.cls + '">' + st.name + ' <span style="font-size:11px; color:#64748b; font-weight:400;">(' + st.sector + ')</span> :</span> <div class="rule-words">' + encHTML + '</div></div>';
             }).join('');
 
@@ -1931,7 +2174,6 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
 
         function processTurn(data) {
             var players = data.players;
-            var numPlayers = Object.keys(players).length;
             var stockCount = data.stockCount || 4;
             var activeStocks = ALL_STOCKS.slice(0, stockCount);
             var totalBuys = makeStockObj(0);
@@ -1968,7 +2210,7 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             }
 
             var postHoldings = getTotalHoldings(updatedPlayers);
-            var nextPrices = computeNextPrices(data, totalBuys, totalSells, numPlayers, totalManips, postHoldings);
+            var nextPrices = computeNextPrices(data, totalBuys, totalSells, totalManips, postHoldings);
             var nextDiffs = makeStockObj(0);
             for (var j = 0; j < activeStocks.length; j++) {
                 var id = activeStocks[j].id;
@@ -2036,11 +2278,13 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
 
             var activeStocks = getActiveStocks();
             var ruleTargets = roomData.ruleTargets || {};
-            var th = roomData.thresholds || getDynamicThresholds(Object.keys(roomData.players).length);
+            var ruleParams = roomData.ruleParams || {};
             document.getElementById('rules-revelation').innerHTML = activeStocks.map(function(st) {
                 var ruleIdx = roomData.ruleSet[st.id];
-                var tObj = ruleTargets[st.id] ? ALL_STOCKS.find(function(x) { return x.id === ruleTargets[st.id]; }) : null;
-                return '<li><strong>' + st.name + ' :</strong> ' + formatRuleText(RULE_TEMPLATES[ruleIdx].exp, st, tObj, th) + '</li>';
+                var params = ruleParams[st.id];
+                if (!params) throw new Error('Missing rule parameters for final reveal: ' + st.id);
+                return '<li><strong>' + st.name + ' :</strong> ' +
+                    formatRuleText(RULE_TEMPLATES[ruleIdx].exp, st, getRuleTargetObjects(ruleTargets[st.id]), params) + '</li>';
             }).join('');
 
             document.getElementById('final-charts-slot').appendChild(document.getElementById('charts-card'));
