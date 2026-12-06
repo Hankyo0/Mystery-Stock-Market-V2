@@ -795,16 +795,6 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
         function renderEncryptedRuleHTML(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed) {
             var revealInfo = getRuleRevealInfo(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed);
             var htmlParts = [];
-            var nextRevealIndex = -1;
-
-            if (revealInfo.stage < 5) {
-                for (var i = 0; i < revealInfo.tokens.length; i++) {
-                    if (revealInfo.tokens[i].isWord && revealInfo.tokens[i].revealAt > revealInfo.stage) {
-                        nextRevealIndex = i;
-                        break;
-                    }
-                }
-            }
 
             for (var j = 0; j < revealInfo.tokens.length; j++) {
                 var info = revealInfo.tokens[j];
@@ -813,7 +803,8 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                     continue;
                 }
 
-                var cls = j === nextRevealIndex ? 'word-token next-reveal' : 'word-token';
+                var cls = revealInfo.stage < 5 && info.revealAt === revealInfo.stage + 1 ?
+                    'word-token next-reveal' : 'word-token';
                 htmlParts.push('<span class="' + cls + '">' + info.prefix + maskCoreWord(info.core, '_') + info.suffix + '</span>');
             }
             return htmlParts.join(' ');
