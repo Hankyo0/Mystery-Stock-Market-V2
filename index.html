@@ -77,30 +77,8 @@
 
         .timer-urgent { border-color: #fb7185; color: #fb7185; animation: pulse 1s infinite; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-         .clue-box {background: rgba(120, 53, 15, 0.35); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 12px; padding: 16px; margin-bottom: 16px; -webkit-tap-highlight-color: transparent;-webkit-touch-callout: none;}
-
         .clue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
         .clue-title { font-size: 12px; font-weight: 800; color: #fbbf24; text-transform: uppercase; }
-        .clue-text { font-size: 14px; color: #fef3c7; line-height: 1.4; }
-        .clue-secret {
-            filter: blur(7px);
-            user-select: none;
-            -webkit-user-select: none;
-            transition: filter 0.15s;
-            cursor: pointer;
-            padding: 6px;
-            border-radius: 6px;
-        }
-
-        .clue-secret.revealed {
-            filter: blur(0);
-        }
-
-        @media (hover: hover) and (pointer: fine) {
-            .clue-box:hover .clue-secret {
-                filter: blur(0);
-            }
-        }
 
         .btn-rank { width: auto; padding: 6px 12px; font-size: 12px; background: #334155; color: #fbbf24; border: 1px solid #475569; border-radius: 8px; }
         .right { text-align: right; }
@@ -308,13 +286,6 @@
             </div>
             <div id="encrypted-rules-list"></div>
         </div>
-
-        <div class="clue-box">
-            <p id="private-clue-text" class="clue-text clue-secret">
-                Chargement...
-            </p>
-        </div>
-
 
         <div id="charts-card" class="card">
             <div class="top-bar">
@@ -1211,9 +1182,23 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
 
         function leaveRoom() {
             if (!confirm("Voulez-vous vraiment quitter la partie en cours ?")) return;
-            localStorage.removeItem('msm_roomCode');
-            localStorage.removeItem('msm_isHost');
-            location.reload();
+
+            var updates = {};
+            updates['players/' + myId] = null;
+            if (roomData.host === myId) {
+                var nextHostId = Object.keys(roomData.players || {}).find(function(pid) {
+                    return pid !== myId && !roomData.players[pid].isBot;
+                });
+                updates['host'] = nextHostId || null;
+            }
+
+            db.ref('rooms/' + roomCode).update(updates).then(function() {
+                localStorage.removeItem('msm_roomCode');
+                localStorage.removeItem('msm_isHost');
+                location.reload();
+            }).catch(function(error) {
+                alert("Impossible de quitter la partie : " + error.message);
+            });
         }
 
         function showScreen(id) {
@@ -1333,6 +1318,8 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             db.ref('rooms/' + roomCode).on('value', function(snap) {
                 if (!snap.exists()) return;
                 roomData = snap.val();
+                if (!roomData.players || !roomData.players[myId]) return;
+                isHost = roomData.host === myId;
                 render();
 
                 if (isHost && roomData.status === 'playing' && roomData.players) {
