@@ -643,7 +643,16 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             return word.toLowerCase().replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9]/g, '');
         }
 
-        function getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds) {
+        function getRevealOrderScore(seed, position) {
+            var value = seed + ':' + position;
+            var hash = 2166136261;
+            for (var i = 0; i < value.length; i++) {
+                hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+            }
+            return hash >>> 0;
+        }
+
+        function getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed) {
             var resolved = resolveDynamicThresholds(rawTemplate, thresholds);
             var targetName = targetObj ? targetObj.name : '';
             var fullText = resolved.replace(/\[TARGET\]/g, targetName);
@@ -653,6 +662,7 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             var totalWordCount = 0;
             var revealPercents = [0.10, 0.25, 0.50, 0.75];
             var revealable = [];
+            var orderSeed = (revealSeed || '') + '|' + fullText;
 
             for (var i = 0; i < tokens.length; i++) {
                 var tok = tokens[i];
@@ -660,22 +670,28 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 var prefix = match ? match[1] : '';
                 var core = match ? match[2] : tok;
                 var suffix = match ? match[3] : '';
-                var normalizedCore = normalizeRuleWord(core);
                 var isWord = /[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(core);
-                var isProtected = (targetName && normalizedCore === normalizeRuleWord(targetName)) || suffix.indexOf('€') !== -1 || tok.indexOf('€') !== -1;
                 var info = {
                     token: tok,
                     prefix: prefix,
                     core: core,
                     suffix: suffix,
                     isWord: isWord,
-                    isProtected: isProtected,
-                    revealAt: 5
+                    revealAt: 5,
+                    position: i
                 };
                 wordInfos.push(info);
-                if (isWord) totalWordCount++;
-                if (isWord && !isProtected) revealable.push(info);
+                if (isWord) {
+                    totalWordCount++;
+                    revealable.push(info);
+                }
             }
+
+            // Stable per room and stock so every client reveals the same words.
+            revealable.sort(function(a, b) {
+                var scoreDiff = getRevealOrderScore(orderSeed, a.position) - getRevealOrderScore(orderSeed, b.position);
+                return scoreDiff || a.position - b.position;
+            });
 
             for (var tier = 0; tier < revealPercents.length; tier++) {
                 var count = Math.min(Math.round(totalWordCount * revealPercents[tier]), revealable.length);
@@ -688,8 +704,8 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             return { tokens: wordInfos, stage: stage, fullText: fullText };
         }
 
-        function renderEncryptedRuleHTML(rawTemplate, targetObj, turn, maxTurns, thresholds) {
-            var revealInfo = getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds);
+        function renderEncryptedRuleHTML(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed) {
+            var revealInfo = getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed);
             var htmlParts = [];
             var nextRevealIndex = -1;
 
@@ -716,8 +732,8 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             return htmlParts.join(' ');
         }
 
-        function getVisibleRuleWords(rawTemplate, targetObj, turn, maxTurns, thresholds) {
-            var revealInfo = getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds);
+        function getVisibleRuleWords(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed) {
+            var revealInfo = getRuleRevealInfo(rawTemplate, targetObj, turn, maxTurns, thresholds, revealSeed);
             var visibleWords = [];
             for (var i = 0; i < revealInfo.tokens.length; i++) {
                 var info = revealInfo.tokens[i];
@@ -992,7 +1008,8 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                 var actualRule = RULE_TEMPLATES[data.ruleSet[stId]];
                 var actualTargetId = ruleTargets[stId];
                 var actualTarget = actualTargetId ? ALL_STOCKS.find(function(stock) { return stock.id === actualTargetId; }) : null;
-                var visibleWords = getVisibleRuleWords(actualRule.clue, actualTarget, data.turn, data.maxTurns, thresholds);
+                var revealSeed = roomCode + ':' + stId;
+                var visibleWords = getVisibleRuleWords(actualRule.clue, actualTarget, data.turn, data.maxTurns, thresholds, revealSeed);
                 var candidatesRules = [];
                 for (var rIdx = 0; rIdx < RULE_TEMPLATES.length; rIdx++) {
                     var rule = RULE_TEMPLATES[rIdx];
@@ -1007,7 +1024,7 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
                     for (var candidateIdx = 0; candidateIdx < candidateTargetIds.length; candidateIdx++) {
                         var candidateTargetId = candidateTargetIds[candidateIdx];
                         var candidateTarget = ALL_STOCKS.find(function(stock) { return stock.id === candidateTargetId; });
-                        var candidateWords = getVisibleRuleWords(rule.clue, candidateTarget, data.turn, data.maxTurns, thresholds);
+                        var candidateWords = getVisibleRuleWords(rule.clue, candidateTarget, data.turn, data.maxTurns, thresholds, revealSeed);
                         if (containsVisibleRuleWords(candidateWords, visibleWords)) {
                             candidatesRules.push({ rule: rule, targetId: candidateTargetId });
                         }
@@ -1717,7 +1734,8 @@ r60|hold_zone|0|25|-15|Gagne +25 EUR si le total des actions détenues par les j
             document.getElementById('encrypted-rules-list').innerHTML = activeStocks.map(function(st) {
                 var rObj = RULE_TEMPLATES[roomData.ruleSet[st.id]];
                 var tObj = ruleTargets[st.id] ? ALL_STOCKS.find(function(x) { return x.id === ruleTargets[st.id]; }) : null;
-                var encHTML = renderEncryptedRuleHTML(rObj.clue, tObj, roomData.turn, roomData.maxTurns, th);
+                var revealSeed = roomCode + ':' + st.id;
+                var encHTML = renderEncryptedRuleHTML(rObj.clue, tObj, roomData.turn, roomData.maxTurns, th, revealSeed);
                 return '<div class="rule-row"><span class="' + st.cls + '">' + st.name + ' <span style="font-size:11px; color:#64748b; font-weight:400;">(' + st.sector + ')</span> :</span> <div class="rule-words">' + encHTML + '</div></div>';
             }).join('');
 
