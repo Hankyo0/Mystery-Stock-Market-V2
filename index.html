@@ -151,6 +151,10 @@
         .word-token.next-reveal {
             color: #22d3ee;
             font-weight: 700;
+            background: rgba(34, 211, 238, 0.14);
+            border: 1px solid rgba(34, 211, 238, 0.45);
+            border-radius: 4px;
+            padding: 0 3px;
         }
 
     </style>
@@ -809,9 +813,8 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                     continue;
                 }
 
-                var maskChar = j === nextRevealIndex ? '#' : '_';
-                var cls = maskChar === '#' ? 'word-token next-reveal' : 'word-token';
-                htmlParts.push('<span class="' + cls + '">' + info.prefix + maskCoreWord(info.core, maskChar) + info.suffix + '</span>');
+                var cls = j === nextRevealIndex ? 'word-token next-reveal' : 'word-token';
+                htmlParts.push('<span class="' + cls + '">' + info.prefix + maskCoreWord(info.core, '_') + info.suffix + '</span>');
             }
             return htmlParts.join(' ');
         }
