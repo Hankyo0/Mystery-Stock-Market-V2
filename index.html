@@ -1199,10 +1199,34 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
             return { buys: expectedBuys, sells: expectedSells };
         }
 
+        function createBotPersonality() {
+            return {
+                trendBias: Math.random() * 0.9 - 0.45,
+                conviction: 0.85 + Math.random() * 0.3,
+                tradeScale: 0.7 + Math.random() * 0.6
+            };
+        }
+
+        function getBotPersonality(bot) {
+            if (bot.personality) return bot.personality;
+
+            var identity = String(bot.name || 'bot');
+            var hash = 2166136261;
+            for (var i = 0; i < identity.length; i++) {
+                hash = Math.imul(hash ^ identity.charCodeAt(i), 16777619) >>> 0;
+            }
+            return {
+                trendBias: ((hash % 91) / 100) - 0.45,
+                conviction: 0.85 + (((hash >>> 7) % 31) / 100),
+                tradeScale: 0.7 + (((hash >>> 14) % 61) / 100)
+            };
+        }
+
         function computeBotOrder(bot, data) {
             var stockCount = data.stockCount || 4;
             var activeStocks = ALL_STOCKS.slice(0, stockCount);
             var diff = bot.difficulty || 'medium';
+            var personality = getBotPersonality(bot);
             var allowShort = !!data.allowShort;
             var minPos = allowShort ? -10 : 0;
             var prices = data.prices;
@@ -1289,7 +1313,8 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
             }
 
             var actions = [];
-            var maxStep = diff === 'hard' ? 3 : 2;
+            var difficultyMaxStep = diff === 'hard' ? 3 : 2;
+            var maxStep = Math.max(1, Math.min(difficultyMaxStep, Math.round(difficultyMaxStep * personality.tradeScale)));
 
             for (var aIdx = 0; aIdx < activeStocks.length; aIdx++) {
                 var targetId = activeStocks[aIdx].id;
@@ -1297,7 +1322,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 var bestQ = 0;
                 var bestExpectedProfit = -Infinity;
                 var baselineExpectedProfit = 0;
-                var minimumImprovement = diff === 'hard' ? 1 : 5;
+                var minimumImprovement = (diff === 'hard' ? 1 : 5) / personality.conviction;
                 var quantities = [0];
                 for (var possibleQ = -maxStep; possibleQ <= maxStep; possibleQ++) {
                     if (possibleQ !== 0) quantities.push(possibleQ);
@@ -1343,6 +1368,11 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                     }
 
                     var avgDelta = totalPredDelta / rulesList.length;
+                    var recentMoves = recentChanges[targetId] || [];
+                    var recentTrend = recentMoves.slice(0, 3).reduce(function(total, change) {
+                        return total + change;
+                    }, 0) / Math.max(1, Math.min(recentMoves.length, 3));
+                    avgDelta = avgDelta * personality.conviction + recentTrend * personality.trendBias;
                     var posAfter = (port[targetId] || 0) + q;
                     var expectedProfit = posAfter * avgDelta;
                     if (q === 0) {
@@ -1547,6 +1577,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                     name: BOT_NAMES[b % BOT_NAMES.length] + ' (' + diffNames[bDiff] + ')',
                     isBot: true,
                     difficulty: bDiff,
+                    personality: createBotPersonality(),
                     cash: 1000,
                     portfolio: makeStockObj(0),
                     clueIndex: 0,
