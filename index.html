@@ -744,11 +744,12 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             }
             return null;
         }
-        function maskCoreWord(core, maskChar) {
+        function maskCoreWord(core, maskChar, isNumericValue) {
             var out = '';
             for (var i = 0; i < core.length; i++) {
                 var ch = core.charAt(i);
-                if (ch === "'" || ch === "’" || ch === "-" || ch === "+" || ch === "×") {
+                if (ch === "'" || ch === "’" || ch === "×" ||
+                    (!isNumericValue && (ch === "-" || ch === "+"))) {
                     out += ch;
                 } else {
                     out += maskChar;
@@ -806,17 +807,20 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
 
             for (var i = 0; i < tokens.length; i++) {
                 var tok = tokens[i];
-                var match = tok.match(/^([(\[«"']*)([A-Za-zÀ-ÖØ-öø-ÿ0-9+-]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ0-9+-]+)*)([€.,;:!?)\]"']*)$/);
+                var match = tok.match(/^([(\[«"']*)([+-]?\d+(?:[,.]\d+)?[%€]?|[%€]|[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*)([.,;:!?)\]"']*)$/);
                 var prefix = match ? match[1] : '';
                 var core = match ? match[2] : tok;
                 var suffix = match ? match[3] : '';
                 var isWord = /[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(core);
+                var isNumericValue = /^[+-]?\d+(?:[,.]\d+)?[%€]?$/.test(core);
                 var info = {
                     token: tok,
                     prefix: prefix,
                     core: core,
                     suffix: suffix,
                     isWord: isWord,
+                    isNumericValue: isNumericValue,
+                    isAssociatedSymbol: false,
                     revealAt: 5,
                     position: i
                 };
@@ -824,6 +828,9 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 if (isWord) {
                     totalWordCount++;
                     revealable.push(info);
+                } else if ((core === '%' || core === '€') && i > 0 && wordInfos[i - 1].isNumericValue) {
+                    info.isAssociatedSymbol = true;
+                    info.associatedNumber = wordInfos[i - 1];
                 }
             }
 
@@ -843,6 +850,12 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 }
             }
 
+            for (var k = 0; k < wordInfos.length; k++) {
+                if (wordInfos[k].isAssociatedSymbol) {
+                    wordInfos[k].revealAt = wordInfos[k].associatedNumber.revealAt;
+                }
+            }
+
             return { tokens: wordInfos, stage: stage, fullText: fullText };
         }
 
@@ -852,14 +865,15 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
 
             for (var j = 0; j < revealInfo.tokens.length; j++) {
                 var info = revealInfo.tokens[j];
-                if (!info.isWord || info.revealAt <= revealInfo.stage) {
+                if ((!info.isWord && !info.isAssociatedSymbol) || info.revealAt <= revealInfo.stage) {
                     htmlParts.push('<span class="word-token">' + info.token + '</span>');
                     continue;
                 }
 
                 var cls = revealInfo.stage < 5 && info.revealAt === revealInfo.stage + 1 ?
                     'word-token next-reveal' : 'word-token';
-                htmlParts.push('<span class="' + cls + '">' + info.prefix + maskCoreWord(info.core, '_') + info.suffix + '</span>');
+                htmlParts.push('<span class="' + cls + '">' + info.prefix +
+                    maskCoreWord(info.core, '_', info.isNumericValue) + info.suffix + '</span>');
             }
             return htmlParts.join(' ');
         }
