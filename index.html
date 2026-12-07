@@ -775,6 +775,8 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 }
             }
 
+            if (stage === 5) return { tokens: wordInfos, stage: stage, fullText: fullText };
+
             // Stable per room and stock so every client reveals the same words.
             revealable.sort(function(a, b) {
                 var scoreDiff = getRevealOrderScore(orderSeed, a.position) - getRevealOrderScore(orderSeed, b.position);
@@ -1173,6 +1175,29 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
             return next;
         }
 
+        function estimateOtherOrders(data, activeStocks) {
+            var expectedBuys = makeStockObj(0);
+            var expectedSells = makeStockObj(0);
+            var buyHistory = data.buyHistory || [];
+            var sellHistory = data.sellHistory || [];
+            var playerCount = Object.keys(data.players || {}).length;
+            var rounds = Math.min(3, Math.max(0, Math.min(buyHistory.length, sellHistory.length) - 1));
+            if (rounds === 0 || playerCount <= 1) return { buys: expectedBuys, sells: expectedSells };
+
+            var otherPlayerShare = (playerCount - 1) / (playerCount * rounds);
+            for (var i = 0; i < activeStocks.length; i++) {
+                var sid = activeStocks[i].id;
+                var buyTotal = 0;
+                var sellTotal = 0;
+                for (var round = buyHistory.length - rounds; round < buyHistory.length; round++) {
+                    buyTotal += (buyHistory[round] && buyHistory[round][sid]) || 0;
+                    sellTotal += (sellHistory[round] && sellHistory[round][sid]) || 0;
+                }
+                expectedBuys[sid] = Math.round(buyTotal * otherPlayerShare);
+                expectedSells[sid] = Math.round(sellTotal * otherPlayerShare);
+            }
+            return { buys: expectedBuys, sells: expectedSells };
+        }
 
         function computeBotOrder(bot, data) {
             var stockCount = data.stockCount || 4;
@@ -1181,10 +1206,13 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
             var allowShort = !!data.allowShort;
             var minPos = allowShort ? -10 : 0;
             var prices = data.prices;
-            var numPlayers = Object.keys(data.players).length;
             var ruleTargets = data.ruleTargets || {};
             var ruleParams = data.ruleParams || {};
             var holdingsBefore = getTotalHoldings(data.players);
+            var previousDiffs = data.prevDiffs || makeStockObj(0);
+            var recentChanges = getRecentPriceChanges(data, activeStocks);
+            var marketIndexHistory = getMarketIndexHistory(data.history || [], activeStocks);
+            var expectedOtherOrders = estimateOtherOrders(data, activeStocks);
 
             var order = makeStockObj(0);
             var cash = bot.cash;
@@ -1237,12 +1265,16 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 for (var rIdx = 0; rIdx < RULE_TEMPLATES.length; rIdx++) {
                     var rule = RULE_TEMPLATES[rIdx];
                     var targetAssignments = enumerateRuleTargetIds(rule, stId, activeStocks);
+                    var matchingAssignments = [];
                     for (var candidateIdx = 0; candidateIdx < targetAssignments.length; candidateIdx++) {
                         var candidateTargets = getRuleTargetObjects(targetAssignments[candidateIdx]);
-                        var candidateWords = getVisibleRuleWords(rule.clue, activeStocks[sIdx], candidateTargets, actualParams, data.turn, data.maxTurns, revealSeed);
+                        var candidateWords = getVisibleRuleWords(rule.clue, activeStocks[sIdx], candidateTargets, actualParams, 999999, data.maxTurns || 24, revealSeed);
                         if (containsVisibleRuleWords(candidateWords, visibleWords)) {
-                            candidatesRules.push({ rule: rule, targets: targetAssignments[candidateIdx], params: actualParams });
+                            matchingAssignments.push(targetAssignments[candidateIdx]);
                         }
+                    }
+                    if (matchingAssignments.length) {
+                        candidatesRules.push({ rule: rule, targetAssignments: matchingAssignments, params: actualParams });
                     }
                 }
                 if (candidatesRules.length) {
@@ -1250,9 +1282,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 } else {
                     plausibleRulesByStock[stId] = RULE_TEMPLATES.reduce(function(all, rule) {
                         var assignments = enumerateRuleTargetIds(rule, stId, activeStocks);
-                        for (var assignmentIdx = 0; assignmentIdx < assignments.length; assignmentIdx++) {
-                            all.push({ rule: rule, targets: assignments[assignmentIdx], params: actualParams });
-                        }
+                        all.push({ rule: rule, targetAssignments: assignments, params: actualParams });
                         return all;
                     }, []);
                 }
@@ -1264,47 +1294,71 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
             for (var aIdx = 0; aIdx < activeStocks.length; aIdx++) {
                 var targetId = activeStocks[aIdx].id;
                 var rulesList = plausibleRulesByStock[targetId];
-                var confidence = 1 / Math.sqrt(rulesList.length);
-
                 var bestQ = 0;
-                var bestExpectedProfit = 0;
-                var avgOtherBuys = makeStockObj(Math.max(0, Math.round((numPlayers - 1) * 0.4)));
-                var avgOtherSells = makeStockObj(Math.max(0, Math.round((numPlayers - 1) * 0.2)));
+                var bestExpectedProfit = -Infinity;
+                var baselineExpectedProfit = 0;
+                var minimumImprovement = diff === 'hard' ? 1 : 5;
+                var quantities = [0];
+                for (var possibleQ = -maxStep; possibleQ <= maxStep; possibleQ++) {
+                    if (possibleQ !== 0) quantities.push(possibleQ);
+                }
 
-                for (var q = -maxStep; q <= maxStep; q++) {
+                for (var quantityIdx = 0; quantityIdx < quantities.length; quantityIdx++) {
+                    var q = quantities[quantityIdx];
                     if (!canExecute(targetId, q)) continue;
+                    var simB = Object.assign({}, expectedOtherOrders.buys);
+                    var simS = Object.assign({}, expectedOtherOrders.sells);
+                    if (q > 0) simB[targetId] += q;
+                    if (q < 0) simS[targetId] += Math.abs(q);
+                    var simHoldings = Object.assign({}, holdingsBefore);
+                    for (var holdingsIdx = 0; holdingsIdx < activeStocks.length; holdingsIdx++) {
+                        var holdingsId = activeStocks[holdingsIdx].id;
+                        simHoldings[holdingsId] = (simHoldings[holdingsId] || 0) + (simB[holdingsId] || 0) - (simS[holdingsId] || 0);
+                    }
                     var totalPredDelta = 0;
-
+                    var sharedContext = {
+                        sid: targetId,
+                        prices: prices,
+                        previousDiffs: previousDiffs,
+                        buys: simB,
+                        sells: simS,
+                        activeStocks: activeStocks,
+                        holdingsBefore: holdingsBefore,
+                        holdingsAfter: simHoldings,
+                        recentChanges: recentChanges,
+                        marketIndexHistory: marketIndexHistory
+                    };
                     for (var rl = 0; rl < rulesList.length; rl++) {
-                        var simB = Object.assign({}, avgOtherBuys);
-                        var simS = Object.assign({}, avgOtherSells);
-                        if (q > 0) simB[targetId] += q;
-                        if (q < 0) simS[targetId] += Math.abs(q);
-
                         var candidate = rulesList[rl];
-                        var simHoldings = Object.assign({}, holdingsBefore);
-                        for (var holdingsIdx = 0; holdingsIdx < activeStocks.length; holdingsIdx++) {
-                            var holdingsId = activeStocks[holdingsIdx].id;
-                            simHoldings[holdingsId] = (simHoldings[holdingsId] || 0) + (simB[holdingsId] || 0) - (simS[holdingsId] || 0);
+                        var rulePredDelta = 0;
+                        for (var targetHypothesis = 0; targetHypothesis < candidate.targetAssignments.length; targetHypothesis++) {
+                            var context = Object.assign({}, sharedContext, {
+                                targets: candidate.targetAssignments[targetHypothesis],
+                                params: candidate.params
+                            });
+                            var nextP = Math.max(1, evaluateRule(candidate.rule, context));
+                            rulePredDelta += nextP - prices[targetId];
                         }
-                        var context = buildRuleEvaluationContext(data, targetId, activeStocks, simB, simS, simHoldings, candidate.targets, candidate.params);
-                        var nextP = Math.max(1, evaluateRule(candidate.rule, context));
-                        totalPredDelta += (nextP - prices[targetId]);
+                        totalPredDelta += rulePredDelta / candidate.targetAssignments.length;
                     }
 
                     var avgDelta = totalPredDelta / rulesList.length;
                     var posAfter = (port[targetId] || 0) + q;
-                    var expectedProfit = (posAfter * avgDelta) * confidence;
-
-                    if (diff === 'medium') expectedProfit += (Math.random() - 0.5) * 12;
-
-                    if (expectedProfit > bestExpectedProfit + 5) {
+                    var expectedProfit = posAfter * avgDelta;
+                    if (q === 0) {
+                        baselineExpectedProfit = expectedProfit;
+                        bestExpectedProfit = expectedProfit;
+                        continue;
+                    }
+                    if (expectedProfit > bestExpectedProfit + minimumImprovement) {
                         bestExpectedProfit = expectedProfit;
                         bestQ = q;
                     }
                 }
 
-                if (bestQ !== 0) actions.push({ sid: targetId, qty: bestQ, score: bestExpectedProfit });
+                if (bestQ !== 0) {
+                    actions.push({ sid: targetId, qty: bestQ, score: bestExpectedProfit - baselineExpectedProfit });
+                }
             }
 
             actions.sort(function(a, b) { return b.score - a.score; });
