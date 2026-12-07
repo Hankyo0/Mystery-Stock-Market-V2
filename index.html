@@ -201,6 +201,26 @@
                 </div>
             </div>
 
+            <label for="scenario-select">Scénario</label>
+            <select id="scenario-select">
+                <option value="random" selected>Aléatoire</option>
+                <optgroup label="4 entreprises">
+                    <option value="four-last-turn">Le dernier virage</option>
+                    <option value="four-summit-vertigo">L'ivresse des sommets</option>
+                    <option value="four-silent-crowds">Le silence des foules</option>
+                    <option value="four-hidden-threads">Les fils invisibles</option>
+                </optgroup>
+                <optgroup label="8 entreprises">
+                    <option value="eight-market-clock">L'horloge des marchés</option>
+                    <option value="eight-siren-song">Le chant des sirènes</option>
+                    <option value="eight-silent-assembly">L'assemblée muette</option>
+                    <option value="eight-oracle-network">Le réseau des augures</option>
+                </optgroup>
+            </select>
+            <div style="font-size:11px; color:#94a3b8; margin:-6px 0 12px;">
+                Les scénarios à 8 entreprises nécessitent 8 participants, bots compris.
+            </div>
+
             <label>Nombre de Bots (IA)</label>
             <select id="bot-count" onchange="renderBotConfigList()">
                 <option value="0" selected>0 bot (Humains seuls)</option>
@@ -256,7 +276,7 @@
 
         <div id="host-controls" class="hidden">
             <button class="btn-amber" onclick="startGame()">Lancer la partie !</button>
-            <p style="font-size:11px; color:#94a3b8; text-align:center; margin-top:6px;">Le nombre d'entreprises s'ajustera automatiquement au total de participants.</p>
+            <p style="font-size:11px; color:#94a3b8; text-align:center; margin-top:6px;">En mode aléatoire, le nombre d'entreprises s'ajuste au nombre de participants ; un scénario conserve son nombre d'entreprises prévu.</p>
         </div>
         <div id="guest-wait" class="hidden" style="text-align:center; color:#94a3b8; font-size:14px;">
             En attente que l'hôte lance la partie...
@@ -525,6 +545,124 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 exp: parts[2]
             };
         });
+        var SCENARIO_PRESETS = [
+            {
+                id: 'four-last-turn',
+                title: 'Le dernier virage',
+                stockCount: 4,
+                minParticipants: 1,
+                rules: {
+                    alpha: { id: 'N51' },
+                    beta: { id: 'N56', targets: { A: 'alpha' } },
+                    gamma: { id: 'N60' },
+                    delta: { id: 'N67' }
+                }
+            },
+            {
+                id: 'four-summit-vertigo',
+                title: "L'ivresse des sommets",
+                stockCount: 4,
+                minParticipants: 1,
+                rules: {
+                    alpha: { id: 'N59' },
+                    beta: { id: 'N61' },
+                    gamma: { id: 'N64', targets: { A: 'alpha' } },
+                    delta: { id: 'N70' }
+                }
+            },
+            {
+                id: 'four-silent-crowds',
+                title: 'Le silence des foules',
+                stockCount: 4,
+                minParticipants: 1,
+                rules: {
+                    alpha: { id: 'N62' },
+                    beta: { id: 'N63' },
+                    gamma: { id: 'N68' },
+                    delta: { id: 'N69' }
+                }
+            },
+            {
+                id: 'four-hidden-threads',
+                title: 'Les fils invisibles',
+                stockCount: 4,
+                minParticipants: 1,
+                rules: {
+                    alpha: { id: 'N14', targets: { A: 'beta', B: 'gamma' } },
+                    beta: { id: 'N21' },
+                    gamma: { id: 'N30' },
+                    delta: { id: 'N49' }
+                }
+            },
+            {
+                id: 'eight-market-clock',
+                title: "L'horloge des marchés",
+                stockCount: 8,
+                minParticipants: 8,
+                rules: {
+                    alpha: { id: 'N51' },
+                    beta: { id: 'N56', targets: { A: 'alpha' } },
+                    gamma: { id: 'N54' },
+                    delta: { id: 'N55', targets: { A: 'epsilon' } },
+                    epsilon: { id: 'N67' },
+                    zeta: { id: 'N60' },
+                    eta: { id: 'N64', targets: { A: 'alpha' } },
+                    theta: { id: 'N62' }
+                }
+            },
+            {
+                id: 'eight-siren-song',
+                title: 'Le chant des sirènes',
+                stockCount: 8,
+                minParticipants: 8,
+                rules: {
+                    alpha: { id: 'N59' },
+                    beta: { id: 'N61' },
+                    gamma: { id: 'N58' },
+                    delta: { id: 'N64', targets: { A: 'alpha' } },
+                    epsilon: { id: 'N66' },
+                    zeta: { id: 'N70' },
+                    eta: { id: 'N42' },
+                    theta: { id: 'N43' }
+                }
+            },
+            {
+                id: 'eight-silent-assembly',
+                title: "L'assemblée muette",
+                stockCount: 8,
+                minParticipants: 8,
+                rules: {
+                    alpha: { id: 'N62' },
+                    beta: { id: 'N63' },
+                    gamma: { id: 'N68' },
+                    delta: { id: 'N69' },
+                    epsilon: { id: 'N21' },
+                    zeta: { id: 'N20' },
+                    eta: { id: 'N57' },
+                    theta: { id: 'N49' }
+                }
+            },
+            {
+                id: 'eight-oracle-network',
+                title: 'Le réseau des augures',
+                stockCount: 8,
+                minParticipants: 8,
+                rules: {
+                    alpha: { id: 'N14', targets: { A: 'beta', B: 'gamma' } },
+                    beta: { id: 'N30' },
+                    gamma: { id: 'N32' },
+                    delta: { id: 'N49' },
+                    epsilon: { id: 'N08', targets: { A: 'alpha' } },
+                    zeta: { id: 'N47', targets: { A: 'eta' } },
+                    eta: { id: 'N55', targets: { A: 'theta' } },
+                    theta: { id: 'N43' }
+                }
+            }
+        ];
+
+        function getScenarioPreset(scenarioId) {
+            return SCENARIO_PRESETS.find(function(scenario) { return scenario.id === scenarioId; }) || null;
+        }
         var RULESET_VERSION = 4;
 
         function randomRuleInteger(min, max) {
@@ -718,6 +856,47 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             }
             return { ruleSet: ruleSet, ruleTargets: ruleTargets, ruleParams: ruleParams };
         }
+
+        function generateScenarioRuleSet(scenario, allowShort, maxTurns, participantCount, startCash) {
+            var activeStocks = ALL_STOCKS.slice(0, scenario.stockCount);
+            var ruleSet = {};
+            var ruleTargets = {};
+            var ruleParams = {};
+            var usedRuleIds = {};
+            var scenarioStockIds = Object.keys(scenario.rules || {});
+            if (scenarioStockIds.length !== activeStocks.length) {
+                throw new Error('Invalid stock assignments for scenario ' + scenario.id);
+            }
+
+            for (var i = 0; i < activeStocks.length; i++) {
+                var sid = activeStocks[i].id;
+                var assignment = scenario.rules[sid];
+                if (!assignment || usedRuleIds[assignment.id]) {
+                    throw new Error('Missing or duplicate rule in scenario ' + scenario.id + ': ' + sid);
+                }
+                var ruleIndex = RULE_TEMPLATES.findIndex(function(rule) { return rule.id === assignment.id; });
+                if (ruleIndex === -1) throw new Error('Unknown rule in scenario ' + scenario.id + ': ' + assignment.id);
+
+                var rule = RULE_TEMPLATES[ruleIndex];
+                var targets = assignment.targets || {};
+                var targetAssignments = enumerateRuleTargetIds(rule, sid, activeStocks);
+                var targetsAreValid = targetAssignments.some(function(possibleTargets) {
+                    var targetSlots = rule.targetSlots || [];
+                    return Object.keys(targets).length === targetSlots.length &&
+                        targetSlots.every(function(slot) { return targets[slot] === possibleTargets[slot]; });
+                });
+                if (!targetsAreValid) {
+                    throw new Error('Invalid target assignment for rule ' + assignment.id + ' in scenario ' + scenario.id);
+                }
+
+                usedRuleIds[assignment.id] = true;
+                ruleSet[sid] = ruleIndex;
+                ruleTargets[sid] = Object.assign({}, targets);
+                ruleParams[sid] = generateRuleParams(rule, allowShort, maxTurns, participantCount, startCash, scenario.stockCount);
+            }
+            return { ruleSet: ruleSet, ruleTargets: ruleTargets, ruleParams: ruleParams };
+        }
+
         function getRevealStage(turn, maxTurns) {
             var m = maxTurns || 24;
             var t5 = Math.max(2, Math.round(m * (5 / 24)));
@@ -1798,6 +1977,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var turnDuration = parseInt(document.getElementById('turn-timer').value);
             var allowShort = document.getElementById('allow-short').checked;
             var botCount = parseInt(document.getElementById('bot-count').value);
+            var scenarioId = document.getElementById('scenario-select').value || 'random';
 
             var playersObj = {};
             playersObj[myId] = {
@@ -1838,6 +2018,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 turnDuration: turnDuration,
                 turnEndTime: 0,
                 allowShort: allowShort,
+                scenarioId: scenarioId,
                 stockCount: 4,
                 startCash: 1000,
                 prices: makeStockObj(100),
@@ -1918,9 +2099,21 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             if (!isHost) return;
             var playerIds = Object.keys(roomData.players);
             var numPlayers = playerIds.length;
-            var stockCount = Math.min(8, Math.max(4, numPlayers));
+            var scenarioId = roomData.scenarioId || 'random';
+            var scenario = scenarioId === 'random' ? null : getScenarioPreset(scenarioId);
+            if (scenarioId !== 'random' && !scenario) {
+                alert("Le scénario sélectionné est introuvable. Revenez à l'accueil et choisissez-en un autre.");
+                return;
+            }
+            if (scenario && numPlayers < scenario.minParticipants) {
+                alert('Ce scénario nécessite au moins ' + scenario.minParticipants + ' participants, bots compris.');
+                return;
+            }
+            var stockCount = scenario ? scenario.stockCount : Math.min(8, Math.max(4, numPlayers));
             var startCash = stockCount >= 6 ? 1500 : 1000;
-            var gen = generateRandomRuleSet(stockCount, roomData.allowShort, roomData.maxTurns, numPlayers, startCash);
+            var gen = scenario ?
+                generateScenarioRuleSet(scenario, roomData.allowShort, roomData.maxTurns, numPlayers, startCash) :
+                generateRandomRuleSet(stockCount, roomData.allowShort, roomData.maxTurns, numPlayers, startCash);
             var ruleSet = gen.ruleSet;
             var ruleTargets = gen.ruleTargets;
             var ruleParams = gen.ruleParams;
@@ -1931,6 +2124,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 ruleSet: ruleSet,
                 ruleTargets: ruleTargets,
                 ruleParams: ruleParams,
+                scenarioId: scenarioId,
                 rulesVersion: RULESET_VERSION
             });
 
@@ -1941,6 +2135,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 ruleSet: ruleSet,
                 ruleTargets: ruleTargets,
                 ruleParams: ruleParams,
+                scenarioId: scenarioId,
                 rulesVersion: RULESET_VERSION
             };
             if (roomData.turnDuration > 0) {
@@ -2123,10 +2318,14 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 showScreen('screen-lobby');
                 document.getElementById('display-room-code').innerText = roomCode;
                 var players = Object.values(roomData.players || {});
-                var previewStocks = Math.min(8, Math.max(4, players.length));
+                var scenarioId = roomData.scenarioId || 'random';
+                var selectedScenario = scenarioId === 'random' ? null : getScenarioPreset(scenarioId);
+                var scenarioName = selectedScenario ? selectedScenario.title :
+                    (scenarioId === 'random' ? 'Aléatoire' : 'Scénario indisponible');
+                var previewStocks = selectedScenario ? selectedScenario.stockCount : Math.min(8, Math.max(4, players.length));
                 var modeTxt = roomData.allowShort ? 'Short : OUI' : 'Short : NON';
                 var timeTxt = roomData.turnDuration > 0 ? ('Chrono : ' + (roomData.turnDuration / 60) + ' min') : 'Chrono : Illimité';
-                document.getElementById('lobby-settings-summary').innerHTML = '<span class="tag-mode">' + previewStocks + ' entreprises</span> <span class="tag-mode">' + modeTxt + '</span> <span class="tag-mode">' + timeTxt + '</span>';
+                document.getElementById('lobby-settings-summary').innerHTML = '<span class="tag-mode">' + scenarioName + '</span> <span class="tag-mode">' + previewStocks + ' entreprises</span> <span class="tag-mode">' + modeTxt + '</span> <span class="tag-mode">' + timeTxt + '</span>';
 
                 document.getElementById('player-count').innerText = players.length;
                 document.getElementById('lobby-players-list').innerHTML = players.map(function(p) {
