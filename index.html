@@ -154,8 +154,7 @@
             letter-spacing: 1.5px;
             color: #e2e8f0;
         }
-        .gm-rule-preview-button { width: auto; padding: 4px 8px; margin-top: 6px; font-size: 11px; background: #334155; color: #fbbf24; border: 1px solid #475569; border-radius: 6px; }
-        .gm-rule-preview { margin-top: 6px; padding: 8px; border-radius: 6px; background: rgba(245, 158, 11, 0.1); color: #fbbf24; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+        .gm-rule-reveal-button { width: auto; padding: 4px 8px; margin-top: 6px; font-size: 11px; background: #334155; color: #fbbf24; border: 1px solid #475569; border-radius: 6px; }
         .word-token.next-reveal {
             color: #22d3ee;
             font-weight: 700;
@@ -1092,7 +1091,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             return { tokens: wordInfos, stage: stage, fullText: fullText };
         }
 
-        function renderEncryptedRuleHTML(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed) {
+        function renderEncryptedRuleHTML(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed, revealUpcoming) {
             var revealInfo = getRuleRevealInfo(rawTemplate, stockObj, targetObjects, params, turn, maxTurns, revealSeed);
             var htmlParts = [];
 
@@ -1103,8 +1102,12 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                     continue;
                 }
 
-                var cls = revealInfo.stage < 5 && info.revealAt === revealInfo.stage + 1 ?
-                    'word-token next-reveal' : 'word-token';
+                var isNextReveal = revealInfo.stage < 5 && info.revealAt === revealInfo.stage + 1;
+                var cls = isNextReveal ? 'word-token next-reveal' : 'word-token';
+                if (revealUpcoming && isNextReveal) {
+                    htmlParts.push('<span class="' + cls + '">' + info.token + '</span>');
+                    continue;
+                }
                 htmlParts.push('<span class="' + cls + '">' + info.prefix +
                     maskCoreWord(info.core, '_', info.isNumericValue) + info.suffix + '</span>');
             }
@@ -1889,7 +1892,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
         var lastShownTurn = 0;
         var incompatibleRulesNoticeShown = false;
         var pendingOrders = {};
-        var gameMasterRulePreviews = {};
+        var gameMasterRuleReveals = {};
         var timerInterval = null;
         var lastAutoSubmittedTurn = -1;
         var lastAlertedTurn = 0;
@@ -2035,7 +2038,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var allowManipulation = document.getElementById('allow-manipulation').checked;
             var allowTransfers = document.getElementById('allow-transfers').checked;
             var hostOnly = document.getElementById('host-only').checked;
-            gameMasterRulePreviews = {};
+            gameMasterRuleReveals = {};
             var botCount = parseInt(document.getElementById('bot-count').value);
             var scenarioId = document.getElementById('scenario-select').value || 'random';
 
@@ -2693,62 +2696,34 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             return val;
         }
 
-        function getGameMasterRulePreview(stockId) {
+        function toggleGameMasterRuleReveal(stockId) {
+            if (!isHost || !roomData || roomData.hostOnly !== true || roomData.status !== 'playing') return;
+
             var activeStocks = getActiveStocks();
             var stock = activeStocks.filter(function(item) { return item.id === stockId; })[0];
-            if (!stock) throw new Error('Missing stock for rule preview: ' + stockId);
+            if (!stock) throw new Error('Missing stock for rule reveal: ' + stockId);
 
             var ruleIndex = roomData.ruleSet[stockId];
             var rule = RULE_TEMPLATES[ruleIndex];
             var params = (roomData.ruleParams || {})[stockId];
-            if (!rule || !params) throw new Error('Missing rule data for preview: ' + stockId);
+            if (!rule || !params) throw new Error('Missing rule data for reveal: ' + stockId);
 
-            var nextTurn = getNextMilestoneTurn(roomData.turn, roomData.maxTurns);
-            if (nextTurn === null) return 'Toutes les étapes de révélation sont déjà passées.';
+            var revealUpcoming = !gameMasterRuleReveals[stockId];
+            gameMasterRuleReveals[stockId] = revealUpcoming;
 
-            var currentStage = getRevealStage(roomData.turn, roomData.maxTurns);
-            var nextStage = getRevealStage(nextTurn, roomData.maxTurns);
             var targetObjects = getRuleTargetObjects((roomData.ruleTargets || {})[stockId]);
-            var revealInfo = getRuleRevealInfo(
+            document.getElementById('rule-words-' + stockId).innerHTML = renderEncryptedRuleHTML(
                 rule.clue,
                 stock,
                 targetObjects,
                 params,
                 roomData.turn,
                 roomData.maxTurns,
-                roomCode + ':' + stockId
+                roomCode + ':' + stockId,
+                revealUpcoming
             );
-            var upcomingWords = revealInfo.tokens.filter(function(token) {
-                return (token.isWord || token.isAssociatedSymbol) &&
-                    token.revealAt > currentStage &&
-                    token.revealAt <= nextStage;
-            }).map(function(token) {
-                return token.token;
-            });
-
-            return upcomingWords.length
-                ? 'Prochaine révélation au tour ' + nextTurn + ' : ' + upcomingWords.join(' ')
-                : 'Aucun mot supplémentaire à la prochaine révélation (tour ' + nextTurn + ').';
-        }
-
-        function toggleGameMasterRulePreview(stockId) {
-            if (!isHost || !roomData || roomData.hostOnly !== true || roomData.status !== 'playing') return;
-
-            var preview = document.getElementById('gm-rule-preview-' + stockId);
-            var button = document.getElementById('gm-rule-preview-button-' + stockId);
-            if (!preview || !button) return;
-
-            if (gameMasterRulePreviews[stockId]) {
-                gameMasterRulePreviews[stockId] = false;
-                preview.classList.add('hidden');
-                button.innerText = 'Voir les prochains mots (aperçu GM)';
-                return;
-            }
-
-            preview.innerText = getGameMasterRulePreview(stockId);
-            gameMasterRulePreviews[stockId] = true;
-            preview.classList.remove('hidden');
-            button.innerText = 'Masquer les mots';
+            document.getElementById('gm-rule-reveal-button-' + stockId).innerText =
+                revealUpcoming ? 'Masquer les mots' : 'Révéler les prochains mots';
         }
 
         function renderGame() {
@@ -2804,24 +2779,24 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 var params = ruleParams[st.id];
                 if (!params) throw new Error('Missing rule parameters for ' + st.id);
                 var revealSeed = roomCode + ':' + st.id;
-                var encHTML = renderEncryptedRuleHTML(rObj.clue, st, getRuleTargetObjects(ruleTargets[st.id]), params, roomData.turn, roomData.maxTurns, revealSeed);
+                var encHTML = renderEncryptedRuleHTML(
+                    rObj.clue,
+                    st,
+                    getRuleTargetObjects(ruleTargets[st.id]),
+                    params,
+                    roomData.turn,
+                    roomData.maxTurns,
+                    revealSeed,
+                    isHost && roomData.hostOnly === true && !!gameMasterRuleReveals[st.id]
+                );
                 var gmControls = '';
                 if (isHost && roomData.hostOnly === true) {
-                    var isPreviewVisible = !!gameMasterRulePreviews[st.id];
-                    gmControls = '<button id="gm-rule-preview-button-' + st.id + '" class="gm-rule-preview-button" onclick="toggleGameMasterRulePreview(\'' + st.id + '\')">' +
-                        (isPreviewVisible ? 'Masquer les mots' : 'Voir les prochains mots (aperçu GM)') +
-                        '</button><div id="gm-rule-preview-' + st.id + '" class="gm-rule-preview' + (isPreviewVisible ? '' : ' hidden') + '"></div>';
+                    gmControls = '<button id="gm-rule-reveal-button-' + st.id + '" class="gm-rule-reveal-button" onclick="toggleGameMasterRuleReveal(\'' + st.id + '\')">' +
+                        (gameMasterRuleReveals[st.id] ? 'Masquer les mots' : 'Révéler les prochains mots') +
+                        '</button>';
                 }
-                return '<div class="rule-row"><span class="' + st.cls + '">' + st.name + ' <span style="font-size:11px; color:#64748b; font-weight:400;">(' + st.sector + ')</span> :</span> <div class="rule-words">' + encHTML + '</div>' + gmControls + '</div>';
+                return '<div class="rule-row"><span class="' + st.cls + '">' + st.name + ' <span style="font-size:11px; color:#64748b; font-weight:400;">(' + st.sector + ')</span> :</span> <div id="rule-words-' + st.id + '" class="rule-words">' + encHTML + '</div>' + gmControls + '</div>';
             }).join('');
-            if (isHost && roomData.hostOnly === true) {
-                for (var previewIdx = 0; previewIdx < activeStocks.length; previewIdx++) {
-                    var previewStock = activeStocks[previewIdx];
-                    if (gameMasterRulePreviews[previewStock.id]) {
-                        document.getElementById('gm-rule-preview-' + previewStock.id).innerText = getGameMasterRulePreview(previewStock.id);
-                    }
-                }
-            }
 
             renderIndividualCharts();
 
