@@ -322,6 +322,7 @@
                 <div class="stat-label">Tour actuel</div>
                 <div class="stat-val"><span id="current-turn">1</span> / <span id="max-turns">24</span></div>
                 <span onclick="leaveRoom()" style="font-size:11px; color:#fb7185; text-decoration:underline; cursor:pointer; display:block; margin-top:4px;">Quitter</span>
+                <button id="end-game-btn" class="btn-red hidden" onclick="endGameEarly()" style="width:auto; padding:6px 10px; font-size:11px; margin-top:6px;">Clôturer la partie</button>
             </div>
             <div id="timer-display" class="timer-box hidden">
                 <div class="stat-label">Temps restant</div>
@@ -2320,6 +2321,15 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             });
         }
 
+        function endGameEarly() {
+            if (!isHost || !roomData || roomData.hostOnly !== true || roomData.status !== 'playing') return;
+            if (!confirm("Clôturer immédiatement la partie ? Les ordres du tour en cours ne seront pas appliqués et le classement sera calculé à partir du dernier tour clôturé. Cette action est irréversible.")) return;
+
+            db.ref('rooms/' + roomCode).update({ status: 'ended' }).catch(function(error) {
+                alert("Impossible de clôturer la partie : " + error.message);
+            });
+        }
+
         function showTurnTransition(closedTurn) {
             var overlay = document.getElementById('turn-overlay');
             var title = document.getElementById('trans-title');
@@ -2651,6 +2661,9 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var startCash = roomData.startCash || 1000;
             document.getElementById('current-turn').innerText = roomData.turn;
             document.getElementById('max-turns').innerText = roomData.maxTurns;
+            var endGameButton = document.getElementById('end-game-btn');
+            if (isHost && roomData.hostOnly === true) endGameButton.classList.remove('hidden');
+            else endGameButton.classList.add('hidden');
             var isObservationTurn = roomData.turn === 0;
             var gameScreen = document.getElementById('screen-game');
             var observationControls = document.getElementById('observation-controls');
