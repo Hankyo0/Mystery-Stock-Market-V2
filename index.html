@@ -491,6 +491,13 @@ N47|A|Si le volume d'achats de [CIBLE A] depasse le sien et que son cours a bais
 N48|A|Si [CIBLE A] a baisse au tour precedent et que personne n'a vendu [CIBLE PRINCIPALE] pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
 N49||Si la majorite du marche a baisse au tour precedent et que ses achats depassent ses ventes pendant le tour, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
 N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a progresse au tour precedent, +{MONTANT_HAUSSE} EUR ; sinon, -{MONTANT_BAISSE} EUR.
+N51||Avant le tour {TOUR_BASCULE}, si ses achats depassent ses ventes pendant le tour, +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, -{MONTANT_BASE} EUR. A partir du tour {TOUR_BASCULE}, l'effet s'inverse et se renforce : les achats nets entrainent -{MONTANT_RENFORCE} EUR et les ventes nettes +{MONTANT_RENFORCE} EUR. A egalite, pas de variation.
+N52||Avant le tour {TOUR_BASCULE}, si ses achats depassent ses ventes d'au moins {SEUIL_ORDRES_NETS} actions, +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats d'au moins autant, -{MONTANT_BASE} EUR. A partir du tour {TOUR_BASCULE}, le seuil passe a {SEUIL_ACHATS_MIN} actions et le montant a {MONTANT_RENFORCE} EUR, dans le sens des ordres nets. Sous le seuil en vigueur, pas de variation.
+N53||Avant le tour {TOUR_BASCULE}, les achats nets entrainent +{MONTANT_BASE} EUR et les ventes nettes -{MONTANT_BASE} EUR ; aucun ordre net ne change le cours. A partir du tour {TOUR_BASCULE}, ces effets restent les memes, mais l'absence totale d'achats et de ventes entraine -{MONTANT_RENFORCE} EUR.
+N54||Avant le tour {TOUR_BASCULE}, des achats nets entrainent +{MONTANT_BASE} EUR et des ventes nettes -{MONTANT_BASE} EUR. A partir du tour {TOUR_BASCULE}, les achats nets entrainent +{TAUX_HAUSSE} % et les ventes nettes -{TAUX_BAISSE} % du cours actuel. A l'equilibre, pas de variation dans les deux regimes.
+N55|A|Avant le tour {TOUR_BASCULE}, si les achats de [CIBLE A] depassent ses ventes pendant le tour, +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, -{MONTANT_BASE} EUR. A partir du tour {TOUR_BASCULE}, si les detentions totales de [CIBLE PRINCIPALE] sont comprises entre {DETENTIONS_MIN} et {DETENTIONS_MAX} actions apres les ordres, +{MONTANT_RENFORCE} EUR ; sinon, -{MONTANT_BASE} EUR.
+N56|A|Avant le tour {TOUR_BASCULE}, si [CIBLE A] a progresse au tour precedent, +{MONTANT_BASE} EUR ; si elle a baisse, -{MONTANT_BASE} EUR. A partir du tour {TOUR_BASCULE}, cette relation s'inverse et se renforce : une hausse de [CIBLE A] entraine -{MONTANT_RENFORCE} EUR, une baisse entraine +{MONTANT_RENFORCE} EUR. Une variation nulle n'entraine aucun changement.
+N57||Avant le tour {TOUR_BASCULE}, si ses achats depassent ses ventes pendant le tour, +{MONTANT_BASE} EUR ; si ses ventes depassent ses achats, -{MONTANT_BASE} EUR. A partir du tour {TOUR_BASCULE}, si une majorite stricte des entreprises actives recoit plus d'achats que de ventes, +{MONTANT_RENFORCE} EUR ; si une majorite stricte recoit plus de ventes que d'achats, -{MONTANT_RENFORCE} EUR. En l'absence de majorite, pas de variation.
 `;
         var RULE_TEMPLATES = RULES_RAW.trim().split('\n').map(function(line) {
     line = line.trim();
@@ -504,7 +511,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 exp: parts[2]
             };
         });
-        var RULESET_VERSION = 2;
+        var RULESET_VERSION = 3;
 
         function randomRuleInteger(min, max) {
             return min + Math.floor(Math.random() * (max - min + 1));
@@ -518,12 +525,17 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
             return values[Math.floor(Math.random() * values.length)];
         }
 
-        function generateRuleParams(rule, allowShort) {
+        function generateRuleParams(rule, allowShort, maxTurns) {
             var detMinBounds = rule.id === 'N29' ? [2, 4] : [5, 8];
             var detMaxBounds = rule.id === 'N29' ? [8, 14] : [12, 18];
             var detMin = randomRuleInteger(detMinBounds[0], detMinBounds[1]);
             var detMax = randomRuleInteger(detMaxBounds[0], detMaxBounds[1]);
             while (detMax < detMin + 5) detMax = randomRuleInteger(detMaxBounds[0], detMaxBounds[1]);
+
+            var totalTurns = maxTurns || 24;
+            var minTransitionTurn = Math.max(3, Math.ceil(totalTurns * 0.25));
+            var maxTransitionTurn = Math.min(totalTurns - 2, Math.floor(totalTurns * 0.6));
+            if (maxTransitionTurn < minTransitionTurn) throw new Error('Invalid game length for timed rule parameters');
 
             var courseMin = randomRuleStep(100, 200, 10);
             var courseMax = randomRuleStep(200, 400, 10);
@@ -538,6 +550,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 MONTANT_PAR_ACTION: randomRuleStep(10, 20, 10),
                 TAUX_HAUSSE: randomRuleInteger(6, 20),
                 TAUX_BAISSE: randomRuleInteger(6, 20),
+                TOUR_BASCULE: randomRuleInteger(minTransitionTurn, maxTransitionTurn),
                 MONTANT_BASE: baseAmount,
                 MONTANT_RENFORCE: randomRuleChoice(reinforcedAmounts),
                 NB_TOURS: randomRuleInteger(2, 3),
@@ -550,6 +563,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 ECART_MIN_ACTIONS: randomRuleInteger(1, 3),
                 SEUIL_VENTES: randomRuleInteger(2, 4),
                 SEUIL_VOLUME: randomRuleInteger(3, 7),
+                SEUIL_ORDRES_NETS: randomRuleInteger(4, 7),
                 SEUIL_ACHATS_MIN: randomRuleInteger(1, 3),
                 MULTIPLICATEUR: randomRuleChoice([1.5, 2, 2.5]),
                 SEUIL_ECART_COURS: randomRuleInteger(5, 20),
@@ -649,7 +663,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
             return assignments;
         }
 
-        function generateRandomRuleSet(stockCount, allowShort) {
+        function generateRandomRuleSet(stockCount, allowShort, maxTurns) {
             var indices = [];
             for (var i = 0; i < RULE_TEMPLATES.length; i++) indices.push(i);
             for (var j = indices.length - 1; j > 0; j--) {
@@ -667,7 +681,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 var rIdx = indices[k];
                 var rule = RULE_TEMPLATES[rIdx];
                 ruleSet[sid] = rIdx;
-                ruleParams[sid] = generateRuleParams(rule, allowShort);
+                ruleParams[sid] = generateRuleParams(rule, allowShort, maxTurns);
                 var possibleTargets = enumerateRuleTargetIds(rule, sid, activeStocks);
                 if (!possibleTargets.length) {
                     throw new Error('No valid target assignment for rule ' + rule.id);
@@ -899,12 +913,18 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
             var totalSells = 0;
             var upCount = 0;
             var downCount = 0;
+            var buyMajorityCount = 0;
+            var sellMajorityCount = 0;
             var percentTotal = 0;
             var priceTotal = 0;
             for (var i = 0; i < activeStocks.length; i++) {
                 var stockId = activeStocks[i].id;
-                totalBuys += buys[stockId] || 0;
-                totalSells += sells[stockId] || 0;
+                var stockBuys = buys[stockId] || 0;
+                var stockSells = sells[stockId] || 0;
+                totalBuys += stockBuys;
+                totalSells += stockSells;
+                if (stockBuys > stockSells) buyMajorityCount++;
+                else if (stockSells > stockBuys) sellMajorityCount++;
                 priceTotal += prices[stockId];
                 var stockChange = previousDiffs[stockId] || 0;
                 var stockPreviousPrice = Math.max(1, prices[stockId] - stockChange);
@@ -1139,6 +1159,61 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 case 'N50':
                     delta = holdingChange < 0 && change > 0 ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
                     break;
+                case 'N51':
+                    if ((context.turn || 1) < params.TOUR_BASCULE) {
+                        delta = flowOutcome(params.MONTANT_BASE);
+                    } else {
+                        delta = netOrders > 0 ? -params.MONTANT_RENFORCE :
+                            (netOrders < 0 ? params.MONTANT_RENFORCE : 0);
+                    }
+                    break;
+                case 'N52': {
+                    var orderThreshold = (context.turn || 1) < params.TOUR_BASCULE ?
+                        params.SEUIL_ORDRES_NETS : params.SEUIL_ACHATS_MIN;
+                    var orderAmount = (context.turn || 1) < params.TOUR_BASCULE ?
+                        params.MONTANT_BASE : params.MONTANT_RENFORCE;
+                    delta = netOrders >= orderThreshold ? orderAmount :
+                        (netOrders <= -orderThreshold ? -orderAmount : 0);
+                    break;
+                }
+                case 'N53':
+                    delta = netOrders > 0 ? params.MONTANT_BASE :
+                        (netOrders < 0 ? -params.MONTANT_BASE :
+                            ((context.turn || 1) >= params.TOUR_BASCULE && (buys[sid] || 0) + (sells[sid] || 0) === 0 ?
+                                -params.MONTANT_RENFORCE : 0));
+                    break;
+                case 'N54':
+                    delta = (context.turn || 1) < params.TOUR_BASCULE ?
+                        flowOutcome(params.MONTANT_BASE) :
+                        (netOrders > 0 ? percentOutcome(true) : (netOrders < 0 ? percentOutcome(false) : 0));
+                    break;
+                case 'N55': {
+                    var timedTarget = targetId('A');
+                    delta = (context.turn || 1) < params.TOUR_BASCULE ?
+                        ((buys[timedTarget] || 0) > (sells[timedTarget] || 0) ? params.MONTANT_BASE :
+                            ((sells[timedTarget] || 0) > (buys[timedTarget] || 0) ? -params.MONTANT_BASE : 0)) :
+                        (holdingTotal >= params.DETENTIONS_MIN && holdingTotal <= params.DETENTIONS_MAX ?
+                            params.MONTANT_RENFORCE : -params.MONTANT_BASE);
+                    break;
+                }
+                case 'N56': {
+                    var timedTrend = previousDiffs[targetId('A')] || 0;
+                    if ((context.turn || 1) < params.TOUR_BASCULE) {
+                        delta = timedTrend > 0 ? params.MONTANT_BASE : (timedTrend < 0 ? -params.MONTANT_BASE : 0);
+                    } else {
+                        delta = timedTrend > 0 ? -params.MONTANT_RENFORCE :
+                            (timedTrend < 0 ? params.MONTANT_RENFORCE : 0);
+                    }
+                    break;
+                }
+                case 'N57':
+                    if ((context.turn || 1) < params.TOUR_BASCULE) {
+                        delta = flowOutcome(params.MONTANT_BASE);
+                    } else {
+                        delta = buyMajorityCount > activeStocks.length / 2 ? params.MONTANT_RENFORCE :
+                            (sellMajorityCount > activeStocks.length / 2 ? -params.MONTANT_RENFORCE : 0);
+                    }
+                    break;
                 default:
                     throw new Error('Unknown rule: ' + rule.id);
             }
@@ -1155,6 +1230,8 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                 activeStocks: activeStocks,
                 targets: targets,
                 params: params,
+                turn: data.turn,
+                maxTurns: data.maxTurns,
                 holdingsBefore: getTotalHoldings(data.players),
                 holdingsAfter: holdingsAfter,
                 recentChanges: getRecentPriceChanges(data, activeStocks),
@@ -1363,6 +1440,8 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
                         buys: simB,
                         sells: simS,
                         activeStocks: activeStocks,
+                        turn: data.turn,
+                        maxTurns: data.maxTurns,
                         holdingsBefore: holdingsBefore,
                         holdingsAfter: simHoldings,
                         recentChanges: recentChanges,
@@ -1707,7 +1786,7 @@ N50||Si ses detentions totales ont diminue pendant le tour alors que son cours a
             var numPlayers = playerIds.length;
             var stockCount = Math.min(8, Math.max(4, numPlayers));
             var startCash = stockCount >= 6 ? 1500 : 1000;
-            var gen = generateRandomRuleSet(stockCount, roomData.allowShort);
+            var gen = generateRandomRuleSet(stockCount, roomData.allowShort, roomData.maxTurns);
             var ruleSet = gen.ruleSet;
             var ruleTargets = gen.ruleTargets;
             var ruleParams = gen.ruleParams;

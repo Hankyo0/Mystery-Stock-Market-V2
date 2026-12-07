@@ -1,16 +1,18 @@
 # Banque de nouvelles règles — classées par familles
 
-Cette banque de 50 règles s'inspire des exemples fournis et est intégrée au jeu. Chaque partie tire une règle distincte par entreprise active ; ses cibles et ses paramètres sont choisis au démarrage et restent fixes pendant la partie.
+Cette banque de 57 règles s'inspire des exemples fournis et est intégrée au jeu. Chaque partie tire une règle distincte par entreprise active ; ses cibles et ses paramètres sont choisis au démarrage et restent fixes pendant la partie. La huitième famille (N51 à N57) introduit des règles dont le régime change à un tour tiré au début de la partie.
 
 ## Conventions de lecture
 
 - `[CIBLE PRINCIPALE]` désigne l'entreprise concernée par la règle. `[CIBLE A]` et `[CIBLE B]` désignent d'autres entreprises actives choisies au hasard, sans doublon dans la règle. Les cibles sont tirées au début de la partie et restent les mêmes jusqu'à la fin ; les lettres sont propres à chaque règle.
 - Tout paramètre numérique entre crochets est tiré au hasard au début de chaque partie et reste fixe pendant celle-ci. Un même paramètre répété dans une règle garde la même valeur ; les paramètres d'une autre règle sont tirés séparément.
+- `[TOUR_BASCULE]` est le tour où la règle adopte son second régime ; il est tiré en fonction du nombre total de tours de la partie.
 - Les plages proposées ci-dessous couvrent les paramètres numériques de toutes les règles. Les valeurs sont tirées au hasard au début de la partie, selon le pas indiqué, et respectent les contraintes de chaque règle.
 - Les montants en **euros (€)** sont des variations fixes du cours ; les variations en **%** s'appliquent au cours actuel.
 - Dans les règles N30 à N39 et N42, l'écart entre achats et ventes de la cible détermine le sens du mouvement : plus d'achats entraîne une hausse, plus de ventes une baisse, et des volumes égaux ne changent pas le cours. L'historique ou le niveau du cours détermine le montant appliqué.
 - Les seuils comptant des actions, des entreprises, des détentions ou des tours sont des entiers, sauf indication d'un pas différent.
 - La règle est évaluée à la clôture du tour pour déterminer la variation du tour suivant.
+- Pour N51 à N57, le premier régime s'applique jusqu'à la clôture du tour précédant `[TOUR_BASCULE]` ; le second s'applique à partir de la clôture de `[TOUR_BASCULE]` et détermine donc le cours du tour suivant.
 - « Au tour précédent » désigne le dernier tour clôturé.
 - Une baisse désigne une variation effective du cours après application du plancher de **1 €**. Si une entreprise est déjà à ce plancher, une perte théorique qui ne modifie pas son cours ne compte pas comme une baisse.
 - Le volume d'achats ou de ventes est le nombre d'actions échangées pendant le tour.
@@ -21,14 +23,15 @@ Cette banque de 50 règles s'inspire des exemples fournis et est intégrée au j
 
 ## Plages de tirage proposées
 
-- **Variations fixes :** `[MONTANT_HAUSSE]`, `[MONTANT_BAISSE]` et `[MONTANT_PAR_ACTION]` sont tirés entre **10 et 20 €**, par pas de **10 €**. Pour N30 à N39 et N42, `[MONTANT_BASE]` est tiré entre **10 et 20 €** et `[MONTANT_RENFORCE]` entre **20 et 30 €**, par pas de **10 €** ; le montant renforcé doit rester supérieur au montant de base.
+- **Variations fixes :** `[MONTANT_HAUSSE]`, `[MONTANT_BAISSE]` et `[MONTANT_PAR_ACTION]` sont tirés entre **10 et 20 €**, par pas de **10 €**. Pour N30 à N39, N42 et N51 à N57, `[MONTANT_BASE]` est tiré entre **10 et 20 €** ; lorsqu'elles sont utilisées, les valeurs `[MONTANT_RENFORCE]` sont tirées entre **20 et 30 €**, par pas de **10 €**, et restent supérieures au montant de base.
 - **Variations en pourcentage :** `[TAUX_HAUSSE]` et `[TAUX_BAISSE]` sont tirés entre **6 et 20 %**, par pas de **1 %**.
 - **Tendances :** `[NB_TOURS]` est tiré entre **2 et 3 tours** ; `[SEUIL_HAUSSE]` entre **8 et 12 %** ; `[SEUIL_BAISSE]` entre **10 et 20 €** ; `[SEUIL_AMPLITUDE]` entre **10 et 20 %**. Les seuils en pourcentage avancent par pas de **1 %**, ceux en euros par pas de **10 €**.
 - **Écart de marché :** `[SEUIL_MARCHE_HAUT]` et `[SEUIL_MARCHE_BAS]` sont tirés entre **1 et 3 %**, par pas de **1 %**. `[ECART_MIN_ENTREPRISES]` est tiré entre **1 et 2 entreprises** ; `[ECART_MIN_ACTIONS]` entre **1 et 3 actions**.
-- **Ordres :** `[SEUIL_VENTES]` est tiré entre **2 et 4 actions**, `[SEUIL_VOLUME]` entre **3 et 7 actions**, `[SEUIL_ACHATS_MIN]` entre **1 et 3 actions**. `[MULTIPLICATEUR]` est tiré entre **1,5 et 2,5 fois**, par pas de **0,5**.
+- **Ordres :** `[SEUIL_VENTES]` est tiré entre **2 et 4 actions**, `[SEUIL_VOLUME]` entre **3 et 7 actions**, `[SEUIL_ORDRES_NETS]` entre **4 et 7 actions**, `[SEUIL_ACHATS_MIN]` entre **1 et 3 actions**. `[MULTIPLICATEUR]` est tiré entre **1,5 et 2,5 fois**, par pas de **0,5**.
 - **Comparaisons de cours :** `[SEUIL_ECART_COURS]` est tiré entre **5 et 20 %**, par pas de **1 %**.
-- **Détentions :** `[SEUIL_VARIATION_DETENTIONS]` est tiré entre **3 et 5 actions**. Pour N24 et N46, `[DETENTIONS_MIN]` est tiré entre **5 et 8 actions** et `[DETENTIONS_MAX]` entre **12 et 18 actions** ; pour N29, ils sont tirés entre **2 et 4 actions** et entre **8 et 14 actions** respectivement. Dans tous les cas, le maximum doit dépasser le minimum d'au moins **5 actions**. `[SEUIL_DETENTIONS_BASSES]` est tiré entre **1 et 2 actions**. `[SEUIL_POSITION_NETTE]` est tiré entre **-2 et 2 actions** si la vente à découvert est autorisée, et entre **0 et 2 actions** sinon, afin que les deux issues restent atteignables.
+- **Détentions :** `[SEUIL_VARIATION_DETENTIONS]` est tiré entre **3 et 5 actions**. Pour N24, N46 et N55, `[DETENTIONS_MIN]` est tiré entre **5 et 8 actions** et `[DETENTIONS_MAX]` entre **12 et 18 actions** ; pour N29, ils sont tirés entre **2 et 4 actions** et entre **8 et 14 actions** respectivement. Dans tous les cas, le maximum doit dépasser le minimum d'au moins **5 actions**. `[SEUIL_DETENTIONS_BASSES]` est tiré entre **1 et 2 actions**. `[SEUIL_POSITION_NETTE]` est tiré entre **-2 et 2 actions** si la vente à découvert est autorisée, et entre **0 et 2 actions** sinon, afin que les deux issues restent atteignables.
 - **Cours :** `[SEUIL_COURS_BAS]` est tiré entre **150 et 250 €**, `[SEUIL_COURS_HAUT]` entre **400 et 600 €**, et `[SEUIL_FRANCHISSEMENT]` entre **200 et 400 €**, par pas de **10 €**. Pour N39, `[COURS_MIN]` est tiré entre **100 et 200 €** et `[COURS_MAX]` entre **200 et 400 €**, par pas de **10 €**, avec un écart minimal de **10 €** entre les deux.
+- **Régimes temporels :** `[TOUR_BASCULE]` est un entier compris entre `max(3, plafond(25 % du nombre total de tours))` et `min(nombre total de tours - 2, plancher(60 % du nombre total de tours))`. Cela laisse au moins deux tours avant et après le changement ; pour les parties de **12, 24 et 48 tours**, les plages sont respectivement **3–7**, **6–14** et **12–28**.
 
 ## Famille 1 — Largeur et direction du marché (7 règles)
 
@@ -194,9 +197,36 @@ Si la majorité du marché a baissé au tour précédent et que ses achats dépa
 ### N50 — [CIBLE PRINCIPALE]
 Si ses détentions totales ont diminué pendant le tour alors que son cours a progressé au tour précédent, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
 
+## Famille 8 — Régimes évolutifs au cours de la partie (7 règles)
+
+Les règles de cette famille changent de condition ou de réaction au tour `[TOUR_BASCULE]`. Dans chaque régime, les ordres des joueurs peuvent conduire à une hausse comme à une baisse ; certaines règles font aussi varier le cours en cas d'inaction.
+
+### N51 — Inversion de l'effet des ordres
+Avant `[TOUR_BASCULE]`, si les achats de [CIBLE PRINCIPALE] dépassent ses ventes pendant le tour, **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, l'effet s'inverse et se renforce : les achats nets entraînent **-[MONTANT_RENFORCE] €**, les ventes nettes **+[MONTANT_RENFORCE] €**. À l'équilibre, pas de variation.
+
+### N52 — Seuil d'ordres évolutif
+Avant `[TOUR_BASCULE]`, si les achats de [CIBLE PRINCIPALE] dépassent ses ventes d'au moins **[SEUIL_ORDRES_NETS] actions**, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats d'au moins autant, il perd **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, le seuil passe à **[SEUIL_ACHATS_MIN] actions** et le montant à **[MONTANT_RENFORCE] €**, dans le sens des ordres nets. Sous le seuil en vigueur, pas de variation.
+
+### N53 — L'inaction devient pénalisante
+Avant `[TOUR_BASCULE]`, les achats nets de [CIBLE PRINCIPALE] entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €** ; aucun ordre net ne change le cours. À partir de `[TOUR_BASCULE]`, ces effets liés aux ordres restent les mêmes, mais l'absence totale d'achats et de ventes entraîne **-[MONTANT_RENFORCE] €**.
+
+### N54 — Passage des euros aux pourcentages
+Avant `[TOUR_BASCULE]`, des achats nets sur [CIBLE PRINCIPALE] entraînent **+[MONTANT_BASE] €** et des ventes nettes **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, les achats nets entraînent **+[TAUX_HAUSSE] %** et les ventes nettes **-[TAUX_BAISSE] %** du cours actuel. À l'équilibre, pas de variation dans les deux régimes.
+
+### N55 — Du volume aux détentions
+Avant `[TOUR_BASCULE]`, si les achats de [CIBLE A] dépassent ses ventes pendant le tour, [CIBLE PRINCIPALE] gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, [CIBLE PRINCIPALE] perd **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, si les détentions totales de [CIBLE PRINCIPALE] après les ordres sont comprises entre **[DETENTIONS_MIN] et [DETENTIONS_MAX] actions inclusivement**, elle gagne **+[MONTANT_RENFORCE] €** ; sinon, elle perd **-[MONTANT_BASE] €**.
+
+### N56 — La tendance se retourne
+Avant `[TOUR_BASCULE]`, si le cours de [CIBLE A] a progressé au tour précédent, [CIBLE PRINCIPALE] gagne **+[MONTANT_BASE] €** ; s'il a baissé, elle perd **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, cette relation s'inverse et se renforce : une hausse de [CIBLE A] entraîne **-[MONTANT_RENFORCE] €**, une baisse entraîne **+[MONTANT_RENFORCE] €**. Une variation nulle de [CIBLE A] n'entraîne aucun changement dans les deux régimes.
+
+### N57 — Du flux individuel au mouvement du marché
+Avant `[TOUR_BASCULE]`, si les achats de [CIBLE PRINCIPALE] dépassent ses ventes, son cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, si une majorité stricte des entreprises actives reçoit plus d'achats que de ventes, [CIBLE PRINCIPALE] gagne **+[MONTANT_RENFORCE] €** ; si une majorité stricte reçoit plus de ventes que d'achats, elle perd **-[MONTANT_RENFORCE] €**. En l'absence de majorité dans un sens ou dans l'autre, pas de variation.
+
 ## Notes pour une future implémentation
 
-- Les familles regroupent des règles de marché, de comparaison, de volume, de détention, de tendance, de seuil et de combinaison.
+- Les familles regroupent des règles de marché, de comparaison, de volume, de détention, de tendance, de seuil, de combinaison et de régime temporel.
+- N01 à N57 sont intégrées au jeu.
 - Toutes les règles ont au moins une issue haussière et une issue baissière ; certaines proposent aussi une issue neutre.
 - Les règles dépendant des cours ou tendances passés sont influençables indirectement par les décisions des tours précédents. Les règles de volume et de détention réagissent directement aux ordres du tour.
-- Ce document est une banque de propositions : les noms, seuils, plages et montants pourront être ajustés à l'économie du jeu et au nombre d'entreprises actives. Les plages indiquées sont des propositions et ne sont pas encore implémentées dans le jeu.
+- Les règles temporelles N51 à N57 gardent un impact possible des décisions des joueurs dans chacun de leurs deux régimes, y compris via l'absence d'ordres pour N53.
+- Les plages de tirage de N51 à N57 sont implémentées et pourront être ajustées à l'économie du jeu.
