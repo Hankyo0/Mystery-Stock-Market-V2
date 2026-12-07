@@ -2573,7 +2573,6 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var grid = document.getElementById('charts-grid');
             var activeStocks = getActiveStocks();
             var liveHistory = roomData.history || new Array(roomData.prices);
-            var maxTurns = roomData.maxTurns || 24;
 
             var html = '';
             for (var k = 0; k < activeStocks.length; k++) {
@@ -2583,8 +2582,11 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 var history = snapshot ? snapshot.history : liveHistory;
                 var buyHistory = snapshot ? snapshot.buyHistory : roomData.buyHistory;
                 var sellHistory = snapshot ? snapshot.sellHistory : roomData.sellHistory;
+                var lastVisibleIndex = roomData.status === 'ended'
+                    ? history.length - 1
+                    : Math.min(history.length - 1, Math.max(0, (roomData.turn || 0) - 1));
                 var vals = new Array();
-                for (var h = 0; h < history.length; h++) vals.push(history[h][st.id]);
+                for (var h = 0; h <= lastVisibleIndex; h++) vals.push(history[h][st.id]);
 
                 var minVal = Math.max(0, Math.floor((Math.min.apply(null, vals) - 10) / 10) * 10);
                 var maxVal = Math.ceil((Math.max.apply(null, vals) + 10) / 10) * 10;
@@ -2593,7 +2595,11 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 var W = 300, H = 115, padL = 36, padR = 12, padT = 12, padB = 20;
                 var plotW = W - padL - padR, plotH = H - padT - padB;
 
-                function getX(idx) { return padL + (idx / maxTurns) * plotW; }
+                function getX(idx) {
+                    return lastVisibleIndex === 0
+                        ? padL + plotW / 2
+                        : padL + (idx / lastVisibleIndex) * plotW;
+                }
                 function getY(val) { return padT + plotH - ((val - minVal) / rangeY) * plotH; }
 
                 var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="mini-chart-svg">';
@@ -2603,7 +2609,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                     svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#1e293b" stroke-width="1"/>';
                     svg += '<text x="' + (padL - 5) + '" y="' + (y + 3) + '" fill="#64748b" font-size="10" text-anchor="end">' + val + '€</text>';
                 }
-                for (var t = 0; t <= maxTurns; t++) {
+                for (var t = 0; t <= lastVisibleIndex; t++) {
                     svg += '<text x="' + getX(t) + '" y="' + (H - 4) + '" fill="#64748b" font-size="9" text-anchor="middle">T' + t + '</text>';
                 }
                 var pts = new Array();
