@@ -2358,8 +2358,11 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
         }
 
         function endTurnEarly() {
-            if (!isHost || !roomData || roomData.hostOnly !== true || roomData.status !== 'playing' || roomData.turn <= 0) return;
-            if (!confirm("Terminer le tour " + roomData.turn + " maintenant ? Les ordres validés seront appliqués et ceux qui ne sont pas validés seront ignorés.")) return;
+            if (!isHost || !roomData || roomData.hostOnly !== true || roomData.status !== 'playing') return;
+            var confirmation = roomData.turn === 0
+                ? "Terminer le tour d'observation maintenant ? Le tour 1 commencera immédiatement."
+                : "Terminer le tour " + roomData.turn + " maintenant ? Les ordres validés seront appliqués et ceux qui ne sont pas validés seront ignorés.";
+            if (!confirm(confirmation)) return;
             forceCloseTurn();
         }
 
@@ -2580,14 +2583,22 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var html = '';
             for (var k = 0; k < activeStocks.length; k++) {
                 var st = activeStocks[k];
-                var snapshot = getActiveSecretSnapshot(st.id);
-                var secretActive = !!snapshot;
+                var activeSecret = getActiveSecretForStock(st.id);
+                var snapshot = activeSecret ? getSecretSnapshot(st.id) : null;
+                if (activeSecret && !snapshot) throw new Error('Missing frozen chart data for active secret: ' + st.id);
+                var secretActive = !!activeSecret;
                 var history = snapshot ? snapshot.history : liveHistory;
                 var buyHistory = snapshot ? snapshot.buyHistory : roomData.buyHistory;
                 var sellHistory = snapshot ? snapshot.sellHistory : roomData.sellHistory;
                 var lastVisibleIndex = roomData.status === 'ended'
                     ? history.length - 1
                     : Math.min(history.length - 1, Math.max(0, (roomData.turn || 0) - 1));
+                if (activeSecret) {
+                    var firstHiddenTurn = snapshot.activatedTurn !== undefined
+                        ? snapshot.activatedTurn
+                        : activeSecret.activatedTurn;
+                    lastVisibleIndex = Math.min(lastVisibleIndex, firstHiddenTurn - 1);
+                }
                 var vals = new Array();
                 for (var h = 0; h <= lastVisibleIndex; h++) vals.push(history[h][st.id]);
 
@@ -2737,7 +2748,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             if (isHost && roomData.hostOnly === true) endGameButton.classList.remove('hidden');
             else endGameButton.classList.add('hidden');
             var endTurnButton = document.getElementById('end-turn-btn');
-            if (isHost && roomData.hostOnly === true && roomData.turn > 0) endTurnButton.classList.remove('hidden');
+            if (isHost && roomData.hostOnly === true) endTurnButton.classList.remove('hidden');
             else endTurnButton.classList.add('hidden');
             var isObservationTurn = roomData.turn === 0;
             var gameScreen = document.getElementById('screen-game');
