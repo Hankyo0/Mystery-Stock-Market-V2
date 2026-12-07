@@ -154,6 +154,8 @@
             letter-spacing: 1.5px;
             color: #e2e8f0;
         }
+        .gm-rule-preview-button { width: auto; padding: 4px 8px; margin-top: 6px; font-size: 11px; background: #334155; color: #fbbf24; border: 1px solid #475569; border-radius: 6px; }
+        .gm-rule-preview { margin-top: 6px; padding: 8px; border-radius: 6px; background: rgba(245, 158, 11, 0.1); color: #fbbf24; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
         .word-token.next-reveal {
             color: #22d3ee;
             font-weight: 700;
@@ -308,6 +310,7 @@
 
         <div id="host-controls" class="hidden">
             <button class="btn-amber" onclick="startGame()">Lancer la partie !</button>
+            <button id="end-lobby-btn" class="btn-red hidden" onclick="endGameEarly()" style="margin-top:8px;">Clôturer la partie</button>
             <p style="font-size:11px; color:#94a3b8; text-align:center; margin-top:6px;">En mode aléatoire, le nombre d'entreprises s'ajuste au nombre de participants ; un scénario conserve son nombre d'entreprises prévu.</p>
         </div>
         <div id="guest-wait" class="hidden" style="text-align:center; color:#94a3b8; font-size:14px;">
@@ -322,6 +325,7 @@
                 <div class="stat-label">Tour actuel</div>
                 <div class="stat-val"><span id="current-turn">1</span> / <span id="max-turns">24</span></div>
                 <span onclick="leaveRoom()" style="font-size:11px; color:#fb7185; text-decoration:underline; cursor:pointer; display:block; margin-top:4px;">Quitter</span>
+                <button id="end-turn-btn" class="btn-amber hidden" onclick="endTurnEarly()" style="width:auto; padding:6px 10px; font-size:11px; margin-top:6px;">Fin du tour</button>
                 <button id="end-game-btn" class="btn-red hidden" onclick="endGameEarly()" style="width:auto; padding:6px 10px; font-size:11px; margin-top:6px;">Clôturer la partie</button>
             </div>
             <div id="timer-display" class="timer-box hidden">
@@ -1885,6 +1889,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
         var lastShownTurn = 0;
         var incompatibleRulesNoticeShown = false;
         var pendingOrders = {};
+        var gameMasterRulePreviews = {};
         var timerInterval = null;
         var lastAutoSubmittedTurn = -1;
         var lastAlertedTurn = 0;
@@ -2030,6 +2035,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var allowManipulation = document.getElementById('allow-manipulation').checked;
             var allowTransfers = document.getElementById('allow-transfers').checked;
             var hostOnly = document.getElementById('host-only').checked;
+            gameMasterRulePreviews = {};
             var botCount = parseInt(document.getElementById('bot-count').value);
             var scenarioId = document.getElementById('scenario-select').value || 'random';
 
@@ -2112,6 +2118,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             roomRef.once('value').then(function(snap) {
                 if (!snap.exists()) return alert("Salon introuvable !");
                 var data = snap.val();
+                if (data.status === 'cancelled') return alert("Ce salon a été clôturé par l'hôte.");
                 if (data.status !== 'lobby') return alert("La partie a déjà commencé !");
                 var pCount = Object.keys(data.players || {}).length;
                 if (pCount >= 15) return alert("Salon complet (15 participants max) !");
@@ -2144,6 +2151,13 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 isHost = roomData.host === myId;
                 var isHostOnlyObserver = isHost && roomData.hostOnly === true;
                 if ((!roomData.players || !roomData.players[myId]) && !isHostOnlyObserver) return;
+                if (roomData.status === 'cancelled') {
+                    localStorage.removeItem('msm_roomCode');
+                    localStorage.removeItem('msm_isHost');
+                    if (!isHost) alert("Le salon a été clôturé par l'hôte.");
+                    location.reload();
+                    return;
+                }
                 if ((roomData.status === 'playing' || roomData.status === 'ended') && roomData.rulesVersion !== RULESET_VERSION) {
                     if (!incompatibleRulesNoticeShown) {
                         incompatibleRulesNoticeShown = true;
@@ -2155,7 +2169,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
 
                 if (isHost && roomData.status === 'playing' && roomData.players) {
                     var players = Object.values(roomData.players);
-                    if (players.length > 0 && players.every(function(p) { return p.ready; })) {
+                    if (roomData.hostOnly !== true && players.length > 0 && players.every(function(p) { return p.ready; })) {
                         processTurn(roomData);
                     }
                 }
@@ -2322,12 +2336,28 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
         }
 
         function endGameEarly() {
-            if (!isHost || !roomData || roomData.hostOnly !== true || roomData.status !== 'playing') return;
-            if (!confirm("Clôturer immédiatement la partie ? Les ordres du tour en cours ne seront pas appliqués et le classement sera calculé à partir du dernier tour clôturé. Cette action est irréversible.")) return;
+            if (!isHost || !roomData || roomData.hostOnly !== true) return;
 
-            db.ref('rooms/' + roomCode).update({ status: 'ended' }).catch(function(error) {
+            var updates;
+            if (roomData.status === 'lobby') {
+                if (!confirm("Clôturer ce salon en attente ? Les joueurs présents seront renvoyés à l'accueil. Cette action est irréversible.")) return;
+                updates = { status: 'cancelled' };
+            } else if (roomData.status === 'playing') {
+                if (!confirm("Clôturer immédiatement la partie ? Les ordres du tour en cours ne seront pas appliqués et le classement sera calculé à partir du dernier tour clôturé. Cette action est irréversible.")) return;
+                updates = { status: 'ended' };
+            } else {
+                return;
+            }
+
+            db.ref('rooms/' + roomCode).update(updates).catch(function(error) {
                 alert("Impossible de clôturer la partie : " + error.message);
             });
+        }
+
+        function endTurnEarly() {
+            if (!isHost || !roomData || roomData.hostOnly !== true || roomData.status !== 'playing' || roomData.turn <= 0) return;
+            if (!confirm("Terminer le tour " + roomData.turn + " maintenant ? Les ordres validés seront appliqués et ceux qui ne sont pas validés seront ignorés.")) return;
+            forceCloseTurn();
         }
 
         function showTurnTransition(closedTurn) {
@@ -2443,6 +2473,9 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                     return '<li>• ' + p.name + '</li>';
                 }).join('');
                 
+                var endLobbyButton = document.getElementById('end-lobby-btn');
+                if (isHost && roomData.hostOnly === true) endLobbyButton.classList.remove('hidden');
+                else endLobbyButton.classList.add('hidden');
                 if (isHost) document.getElementById('host-controls').classList.remove('hidden');
                 else document.getElementById('guest-wait').classList.remove('hidden');
             } 
@@ -2654,6 +2687,64 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             return val;
         }
 
+        function getGameMasterRulePreview(stockId) {
+            var activeStocks = getActiveStocks();
+            var stock = activeStocks.filter(function(item) { return item.id === stockId; })[0];
+            if (!stock) throw new Error('Missing stock for rule preview: ' + stockId);
+
+            var ruleIndex = roomData.ruleSet[stockId];
+            var rule = RULE_TEMPLATES[ruleIndex];
+            var params = (roomData.ruleParams || {})[stockId];
+            if (!rule || !params) throw new Error('Missing rule data for preview: ' + stockId);
+
+            var nextTurn = getNextMilestoneTurn(roomData.turn, roomData.maxTurns);
+            if (nextTurn === null) return 'Toutes les étapes de révélation sont déjà passées.';
+
+            var currentStage = getRevealStage(roomData.turn, roomData.maxTurns);
+            var nextStage = getRevealStage(nextTurn, roomData.maxTurns);
+            var targetObjects = getRuleTargetObjects((roomData.ruleTargets || {})[stockId]);
+            var revealInfo = getRuleRevealInfo(
+                rule.clue,
+                stock,
+                targetObjects,
+                params,
+                roomData.turn,
+                roomData.maxTurns,
+                roomCode + ':' + stockId
+            );
+            var upcomingWords = revealInfo.tokens.filter(function(token) {
+                return (token.isWord || token.isAssociatedSymbol) &&
+                    token.revealAt > currentStage &&
+                    token.revealAt <= nextStage;
+            }).map(function(token) {
+                return token.token;
+            });
+
+            return upcomingWords.length
+                ? 'Prochaine révélation au tour ' + nextTurn + ' : ' + upcomingWords.join(' ')
+                : 'Aucun mot supplémentaire à la prochaine révélation (tour ' + nextTurn + ').';
+        }
+
+        function toggleGameMasterRulePreview(stockId) {
+            if (!isHost || !roomData || roomData.hostOnly !== true || roomData.status !== 'playing') return;
+
+            var preview = document.getElementById('gm-rule-preview-' + stockId);
+            var button = document.getElementById('gm-rule-preview-button-' + stockId);
+            if (!preview || !button) return;
+
+            if (gameMasterRulePreviews[stockId]) {
+                gameMasterRulePreviews[stockId] = false;
+                preview.classList.add('hidden');
+                button.innerText = 'Voir les prochains mots (aperçu GM)';
+                return;
+            }
+
+            preview.innerText = getGameMasterRulePreview(stockId);
+            gameMasterRulePreviews[stockId] = true;
+            preview.classList.remove('hidden');
+            button.innerText = 'Masquer les mots';
+        }
+
         function renderGame() {
             var me = roomData.players[myId] || null;
             if (!me && !(isHost && roomData.hostOnly === true)) return;
@@ -2664,6 +2755,9 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var endGameButton = document.getElementById('end-game-btn');
             if (isHost && roomData.hostOnly === true) endGameButton.classList.remove('hidden');
             else endGameButton.classList.add('hidden');
+            var endTurnButton = document.getElementById('end-turn-btn');
+            if (isHost && roomData.hostOnly === true && roomData.turn > 0) endTurnButton.classList.remove('hidden');
+            else endTurnButton.classList.add('hidden');
             var isObservationTurn = roomData.turn === 0;
             var gameScreen = document.getElementById('screen-game');
             var observationControls = document.getElementById('observation-controls');
@@ -2705,8 +2799,23 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 if (!params) throw new Error('Missing rule parameters for ' + st.id);
                 var revealSeed = roomCode + ':' + st.id;
                 var encHTML = renderEncryptedRuleHTML(rObj.clue, st, getRuleTargetObjects(ruleTargets[st.id]), params, roomData.turn, roomData.maxTurns, revealSeed);
-                return '<div class="rule-row"><span class="' + st.cls + '">' + st.name + ' <span style="font-size:11px; color:#64748b; font-weight:400;">(' + st.sector + ')</span> :</span> <div class="rule-words">' + encHTML + '</div></div>';
+                var gmControls = '';
+                if (isHost && roomData.hostOnly === true) {
+                    var isPreviewVisible = !!gameMasterRulePreviews[st.id];
+                    gmControls = '<button id="gm-rule-preview-button-' + st.id + '" class="gm-rule-preview-button" onclick="toggleGameMasterRulePreview(\'' + st.id + '\')">' +
+                        (isPreviewVisible ? 'Masquer les mots' : 'Voir les prochains mots (aperçu GM)') +
+                        '</button><div id="gm-rule-preview-' + st.id + '" class="gm-rule-preview' + (isPreviewVisible ? '' : ' hidden') + '"></div>';
+                }
+                return '<div class="rule-row"><span class="' + st.cls + '">' + st.name + ' <span style="font-size:11px; color:#64748b; font-weight:400;">(' + st.sector + ')</span> :</span> <div class="rule-words">' + encHTML + '</div>' + gmControls + '</div>';
             }).join('');
+            if (isHost && roomData.hostOnly === true) {
+                for (var previewIdx = 0; previewIdx < activeStocks.length; previewIdx++) {
+                    var previewStock = activeStocks[previewIdx];
+                    if (gameMasterRulePreviews[previewStock.id]) {
+                        document.getElementById('gm-rule-preview-' + previewStock.id).innerText = getGameMasterRulePreview(previewStock.id);
+                    }
+                }
+            }
 
             renderIndividualCharts();
 
