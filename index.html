@@ -2590,9 +2590,10 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 var history = snapshot ? snapshot.history : liveHistory;
                 var buyHistory = snapshot ? snapshot.buyHistory : roomData.buyHistory;
                 var sellHistory = snapshot ? snapshot.sellHistory : roomData.sellHistory;
-                var lastVisibleIndex = roomData.status === 'ended'
-                    ? history.length - 1
-                    : Math.min(history.length - 1, Math.max(0, (roomData.turn || 0) - 1));
+                var lastAxisIndex = roomData.status === 'ended'
+                    ? liveHistory.length - 1
+                    : Math.min(liveHistory.length - 1, Math.max(0, (roomData.turn || 0) - 1));
+                var lastVisibleIndex = Math.min(history.length - 1, lastAxisIndex);
                 if (activeSecret) {
                     var firstHiddenTurn = snapshot.activatedTurn !== undefined
                         ? snapshot.activatedTurn
@@ -2610,9 +2611,9 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 var plotW = W - padL - padR, plotH = H - padT - padB;
 
                 function getX(idx) {
-                    return lastVisibleIndex === 0
+                    return lastAxisIndex === 0
                         ? padL + plotW / 2
-                        : padL + (idx / lastVisibleIndex) * plotW;
+                        : padL + (idx / lastAxisIndex) * plotW;
                 }
                 function getY(val) { return padT + plotH - ((val - minVal) / rangeY) * plotH; }
 
@@ -2623,7 +2624,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                     svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#1e293b" stroke-width="1"/>';
                     svg += '<text x="' + (padL - 5) + '" y="' + (y + 3) + '" fill="#64748b" font-size="10" text-anchor="end">' + val + '€</text>';
                 }
-                for (var t = 0; t <= lastVisibleIndex; t++) {
+                for (var t = 0; t <= lastAxisIndex; t++) {
                     svg += '<text x="' + getX(t) + '" y="' + (H - 4) + '" fill="#64748b" font-size="9" text-anchor="middle">T' + t + '</text>';
                 }
                 var pts = new Array();
