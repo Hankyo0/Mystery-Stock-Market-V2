@@ -117,6 +117,12 @@
         .bot-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; background: #0f172a; padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; }
         .bot-row select { margin-bottom: 0; padding: 6px 10px; width: auto; font-size: 13px; }
         .special-box { background: rgba(88, 28, 135, 0.25); border: 1px solid rgba(168, 85, 247, 0.45); border-radius: 10px; padding: 14px; margin-top: 12px; }
+        #screen-game.observation-mode #wealth-panel,
+        #screen-game.observation-mode #charts-card,
+        #screen-game.observation-mode #market-card,
+        #screen-game.observation-mode #order-card,
+        #screen-game.observation-mode #transfer-card,
+        #screen-game.observation-mode #players-status-card { display: none !important; }
         .qr-box { background: #fff; padding: 10px; border-radius: 10px; display: inline-block; margin: 10px auto; }
         .qr-box img { display: block; width: 130px; height: 130px; }
         .turn-overlay { position: fixed; inset: 0; background: rgba(9, 13, 22, 0.94); z-index: 999; display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -244,6 +250,14 @@
                 </div>
             </label>
 
+            <label class="checkbox-row">
+                <input type="checkbox" id="allow-manipulation">
+                <div>
+                    <div style="font-size:13px; color:#fff; font-weight:700;">Autoriser la manipulation secrète</div>
+                    <div style="font-size:11px; color:#94a3b8; font-weight:400;">Chaque joueur humain pourra modifier un cours de -50 € à +50 € une fois par partie</div>
+                </div>
+            </label>
+
             <button class="btn-amber" onclick="createRoom()">Créer un salon</button>
         </div>
 
@@ -295,7 +309,7 @@
                 <div class="stat-label">Temps restant</div>
                 <div id="timer-clock" style="font-size:20px; font-weight:900; font-variant-numeric:tabular-nums;">03:00</div>
             </div>
-            <div style="text-align:right;">
+            <div id="wealth-panel" style="text-align:right;">
                 <div class="stat-label">Patrimoine Net</div>
                 <div class="stat-val up"><span id="total-wealth">1000</span> €</div>
                 <button class="btn-rank" onclick="toggleLiveLeaderboard()" style="margin-top:4px;">🏆 Classement</button>
@@ -311,6 +325,12 @@
             <div id="encrypted-rules-list"></div>
         </div>
 
+        <div id="observation-controls" class="card hidden" style="text-align:center;">
+            <div class="stat-label" style="font-weight:800; color:#fbbf24; margin-bottom:8px;">Tour 0 — Observation</div>
+            <p id="observation-message" style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">Observez les règles avant le début des échanges.</p>
+            <button id="begin-trading-btn" class="btn-amber hidden" onclick="forceCloseTurn()" style="max-width:320px; margin:0 auto;">Commencer le tour 1</button>
+        </div>
+
         <div id="charts-card" class="card">
             <div class="top-bar">
                 <span class="stat-label" style="font-weight:700;">Évolution individuelle des cours</span>
@@ -319,29 +339,31 @@
             <div id="charts-grid" class="charts-grid"></div>
         </div>
 
-        <div class="card">
+        <div id="market-card" class="card">
             <div class="top-bar" style="margin-bottom:10px;">
                 <span class="stat-label" style="font-weight:700;">Cotation & Portefeuille Actuel</span>
-                <span id="short-badge" class="tag-mode"></span>
             </div>
             <table>
                 <thead>
                     <tr>
                         <th>Entreprise</th>
-                        <th class="right">Cours</th>
-                        <th class="right">Var.</th>
-                        <th class="right">Ach. / Ven.</th>
-                        <th class="right">Total</th>
-                        <th class="right">Vos Parts</th>
+                        <th class="right">Cours actuel</th>
+                        <th class="right">Parts détenues</th>
                         <th class="right">Position</th>
                     </tr>
                 </thead>
                 <tbody id="market-table-body"></tbody>
+                <tfoot>
+                    <tr>
+                        <th class="right" colspan="3">Total du portefeuille</th>
+                        <th class="right" id="portfolio-total">0 €</th>
+                    </tr>
+                </tfoot>
             </table>
         </div>
 
         <!-- Passage d'ordres + Manipulation unique -->
-        <div class="card">
+        <div id="order-card" class="card">
             <div class="top-bar">
                 <span class="stat-label" style="font-weight:700; color:#fff;">Passer vos ordres</span>
                 <span style="font-size:13px; color:#cbd5e1;">Cash dispo : <strong id="available-cash" style="color:#fbbf24;">1000</strong> €</span>
@@ -387,19 +409,7 @@
             <p id="transfer-feedback" style="font-size:12px; color:#34d399; margin-top:6px;"></p>
         </div>
 
-        <div id="history-card" class="card">
-            <div class="top-bar" style="margin-bottom:10px;">
-                <span class="stat-label" style="font-weight:700;">Journal du Marché (Cours, Var., Achats & Ventes)</span>
-            </div>
-            <div class="hist-scroll">
-                <table class="hist-table">
-                    <thead id="history-table-head"></thead>
-                    <tbody id="history-table-body"></tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="card">
+        <div id="players-status-card" class="card">
             <div class="stat-label" style="font-weight:700; margin-bottom:8px;">Statut des investisseurs</div>
             <div id="players-status-list"></div>
         </div>
@@ -417,7 +427,19 @@
             <button class="btn-gray" onclick="location.reload()">Retour à l'accueil</button>
         </div>
         <div id="final-charts-slot"></div>
-        <div id="final-history-slot"></div>
+        <div id="final-history-slot">
+            <div id="history-card" class="card">
+                <div class="top-bar" style="margin-bottom:10px;">
+                    <span class="stat-label" style="font-weight:700;">Journal du Marché (Cours, Var., Achats & Ventes)</span>
+                </div>
+                <div class="hist-scroll">
+                    <table class="hist-table">
+                        <thead id="history-table-head"></thead>
+                        <tbody id="history-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
     <!-- ÉCRAN DE TRANSITION ENTRE LES TOURS -->
     <div id="turn-overlay" class="turn-overlay hidden">
@@ -1845,7 +1867,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
         var incompatibleRulesNoticeShown = false;
         var pendingOrders = {};
         var timerInterval = null;
-        var lastAutoSubmittedTurn = 0;
+        var lastAutoSubmittedTurn = -1;
         var lastAlertedTurn = 0;
         var audioCtx = null;
 
@@ -1985,6 +2007,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var maxTurns = parseInt(document.getElementById('total-turns').value);
             var turnDuration = parseInt(document.getElementById('turn-timer').value);
             var allowShort = document.getElementById('allow-short').checked;
+            var allowManipulation = document.getElementById('allow-manipulation').checked;
             var botCount = parseInt(document.getElementById('bot-count').value);
             var scenarioId = document.getElementById('scenario-select').value || 'random';
 
@@ -1995,7 +2018,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 cash: 1000,
                 portfolio: makeStockObj(0),
                 clueIndex: 0,
-                manipUsed: false,
+                manipUsed: !allowManipulation,
                 secretUsed: false,
                 ready: false,
                 order: null,
@@ -2030,6 +2053,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 turnDuration: turnDuration,
                 turnEndTime: 0,
                 allowShort: allowShort,
+                allowManipulation: allowManipulation,
                 scenarioId: scenarioId,
                 stockCount: 4,
                 startCash: 1000,
@@ -2074,7 +2098,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                     cash: 1000,
                     portfolio: makeStockObj(0),
                     clueIndex: 0,
-                    manipUsed: false,
+                    manipUsed: data.allowManipulation === false,
                     secretUsed: false,
                     ready: false,
                     order: null,
@@ -2127,6 +2151,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             }
             var stockCount = scenario ? scenario.stockCount : Math.min(8, Math.max(4, numPlayers));
             var startCash = stockCount >= 6 ? 1500 : 1000;
+            var allowManipulation = roomData.allowManipulation !== false;
             var gen = scenario ?
                 generateScenarioRuleSet(scenario, roomData.allowShort, roomData.maxTurns, numPlayers, startCash) :
                 generateRandomRuleSet(stockCount, roomData.allowShort, roomData.maxTurns, numPlayers, startCash);
@@ -2135,23 +2160,28 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var ruleParams = gen.ruleParams;
 
             var tempRoom = Object.assign({}, roomData, {
+                turn: 0,
                 stockCount: stockCount,
                 startCash: startCash,
                 ruleSet: ruleSet,
                 ruleTargets: ruleTargets,
                 ruleParams: ruleParams,
                 scenarioId: scenarioId,
+                allowManipulation: allowManipulation,
                 rulesVersion: RULESET_VERSION
             });
 
             var updates = {
                 status: 'playing',
+                turn: 0,
+                turnEndTime: 0,
                 stockCount: stockCount,
                 startCash: startCash,
                 ruleSet: ruleSet,
                 ruleTargets: ruleTargets,
                 ruleParams: ruleParams,
                 scenarioId: scenarioId,
+                allowManipulation: allowManipulation,
                 rulesVersion: RULESET_VERSION
             };
             if (roomData.turnDuration > 0) {
@@ -2164,12 +2194,12 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 var cIdx = i % stockCount;
                 updates['players/' + pid + '/clueIndex'] = cIdx;
                 updates['players/' + pid + '/cash'] = startCash;
-
-                if (p.isBot) {
-                    var botCopy = Object.assign({}, p, { cash: startCash, clueIndex: cIdx });
-                    updates['players/' + pid + '/ready'] = true;
-                    updates['players/' + pid + '/order'] = computeBotOrder(botCopy, tempRoom);
-                }
+                updates['players/' + pid + '/manipUsed'] = p.isBot || !allowManipulation;
+                updates['players/' + pid + '/manip'] = null;
+                updates['players/' + pid + '/secretUsed'] = !!p.isBot;
+                updates['players/' + pid + '/secretStock'] = null;
+                updates['players/' + pid + '/ready'] = false;
+                updates['players/' + pid + '/order'] = null;
             }
             db.ref('rooms/' + roomCode).update(updates);
         }
@@ -2219,7 +2249,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 if (sec <= 15) boxEl.classList.add('timer-urgent');
                 else boxEl.classList.remove('timer-urgent');
 
-                if (sec <= 60 && sec > 0 && lastAlertedTurn !== roomData.turn) {
+                if (roomData.turn > 0 && sec <= 60 && sec > 0 && lastAlertedTurn !== roomData.turn) {
                     lastAlertedTurn = roomData.turn;
                     var meCheck = roomData.players[myId];
                     if (meCheck && !meCheck.ready) triggerOneMinuteAlert();
@@ -2237,9 +2267,13 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
 
                 if (sec === 0 && lastAutoSubmittedTurn !== roomData.turn) {
                     lastAutoSubmittedTurn = roomData.turn;
-                    var me = roomData.players[myId];
-                    if (me && !me.ready) submitOrders();
-                    else if (isHost) forceCloseTurn();
+                    if (roomData.turn === 0) {
+                        if (isHost) forceCloseTurn();
+                    } else {
+                        var me = roomData.players[myId];
+                        if (me && !me.ready) submitOrders();
+                        else if (isHost) forceCloseTurn();
+                    }
                 }
             }, 500);
         }
@@ -2347,8 +2381,9 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                     (scenarioId === 'random' ? 'Aléatoire' : 'Scénario indisponible');
                 var previewStocks = selectedScenario ? selectedScenario.stockCount : Math.min(8, Math.max(4, players.length));
                 var modeTxt = roomData.allowShort ? 'Short : OUI' : 'Short : NON';
+                var manipTxt = roomData.allowManipulation === false ? 'Manipulation : NON' : 'Manipulation : OUI';
                 var timeTxt = roomData.turnDuration > 0 ? ('Chrono : ' + (roomData.turnDuration / 60) + ' min') : 'Chrono : Illimité';
-                document.getElementById('lobby-settings-summary').innerHTML = '<span class="tag-mode">' + scenarioName + '</span> <span class="tag-mode">' + previewStocks + ' entreprises</span> <span class="tag-mode">' + modeTxt + '</span> <span class="tag-mode">' + timeTxt + '</span>';
+                document.getElementById('lobby-settings-summary').innerHTML = '<span class="tag-mode">' + scenarioName + '</span> <span class="tag-mode">' + previewStocks + ' entreprises</span> <span class="tag-mode">' + modeTxt + '</span> <span class="tag-mode">' + manipTxt + '</span> <span class="tag-mode">' + timeTxt + '</span>';
 
                 document.getElementById('player-count').innerText = players.length;
                 document.getElementById('lobby-players-list').innerHTML = players.map(function(p) {
@@ -2519,34 +2554,36 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var activeStocks = getActiveStocks();
             var thead = document.getElementById('history-table-head');
             var headHtml = '<tr><th>Tour</th>';
-            for (var h = 0; h < activeStocks.length; h++) headHtml += '<th class="center ' + activeStocks[h].cls + '">' + activeStocks[h].name + '</th>';
+            for (var h = 0; h < activeStocks.length; h++) {
+                headHtml += '<th class="center ' + activeStocks[h].cls + '">' + activeStocks[h].name + '</th>';
+            }
             thead.innerHTML = headHtml + '</tr>';
 
             var tbody = document.getElementById('history-table-body');
             var history = roomData.history || new Array(roomData.prices);
             var buyHist = roomData.buyHistory || new Array(makeStockObj(0));
             var sellHist = roomData.sellHistory || new Array(makeStockObj(0));
-
             var rows = '';
-            for (var t = history.length - 1; t >= 0; t--) {
-                var rowHtml = '<tr><td style="font-weight:800; color:#cbd5e1;">T' + t + '</td>';
-                for (var s = 0; s < activeStocks.length; s++) {
-                    var sid = activeStocks[s].id;
-                    if (isSecretHistoryHidden(sid, t)) {
+
+            for (var turnIdx = history.length - 1; turnIdx >= 0; turnIdx--) {
+                var rowHtml = '<tr><td style="font-weight:800; color:#cbd5e1;">T' + turnIdx + '</td>';
+                for (var stockIdx = 0; stockIdx < activeStocks.length; stockIdx++) {
+                    var stockId = activeStocks[stockIdx].id;
+                    if (isSecretHistoryHidden(stockId, turnIdx)) {
                         rowHtml += '<td class="center">???</td>';
                         continue;
                     }
-                    var p = history[t][sid];
-                    if (t === 0) {
-                        rowHtml += '<td class="center" style="color:#94a3b8;">' + p + '€ <span style="font-size:10px; color:#64748b;">(Départ)</span></td>';
+
+                    var price = history[turnIdx][stockId];
+                    if (turnIdx === 0) {
+                        rowHtml += '<td class="center" style="color:#94a3b8;">' + price + '€ <span style="font-size:10px; color:#64748b;">(Départ)</span></td>';
                     } else {
-                        var prev = history[t - 1][sid];
-                        var diff = p - prev;
-                        var diffCls = diff > 0 ? 'up' : (diff < 0 ? 'down' : '');
-                        var diffStr = diff > 0 ? '+' + diff + '€' : diff + '€';
-                        var bVol = (buyHist[t] && buyHist[t][sid] !== undefined) ? buyHist[t][sid] : 0;
-                        var sVol = (sellHist[t] && sellHist[t][sid] !== undefined) ? sellHist[t][sid] : 0;
-                        rowHtml += '<td class="center"><strong>' + p + '€</strong> <span class="' + diffCls + '" style="font-weight:700;">(' + diffStr + ')</span><br><span style="font-size:10px; color:#34d399;">Ach:' + bVol + '</span> / <span style="font-size:10px; color:#fb7185;">Ven:' + sVol + '</span></td>';
+                        var diff = price - history[turnIdx - 1][stockId];
+                        var diffClass = diff > 0 ? 'up' : (diff < 0 ? 'down' : '');
+                        var diffText = diff > 0 ? '+' + diff + '€' : diff + '€';
+                        var buyVolume = (buyHist[turnIdx] && buyHist[turnIdx][stockId] !== undefined) ? buyHist[turnIdx][stockId] : 0;
+                        var sellVolume = (sellHist[turnIdx] && sellHist[turnIdx][stockId] !== undefined) ? sellHist[turnIdx][stockId] : 0;
+                        rowHtml += '<td class="center"><strong>' + price + '€</strong> <span class="' + diffClass + '" style="font-weight:700;">(' + diffText + ')</span><br><span style="font-size:10px; color:#34d399;">Ach:' + buyVolume + '</span> / <span style="font-size:10px; color:#fb7185;">Ven:' + sellVolume + '</span></td>';
                     }
                 }
                 rows += rowHtml + '</tr>';
@@ -2570,7 +2607,25 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             var startCash = roomData.startCash || 1000;
             document.getElementById('current-turn').innerText = roomData.turn;
             document.getElementById('max-turns').innerText = roomData.maxTurns;
-            document.getElementById('short-badge').innerText = roomData.allowShort ? 'Short autorisé (max -5)' : 'Short désactivé';
+            var isObservationTurn = roomData.turn === 0;
+            var gameScreen = document.getElementById('screen-game');
+            var observationControls = document.getElementById('observation-controls');
+            var beginTradingButton = document.getElementById('begin-trading-btn');
+            if (isObservationTurn) {
+                gameScreen.classList.add('observation-mode');
+                observationControls.classList.remove('hidden');
+                document.getElementById('observation-message').innerText = roomData.turnDuration > 0
+                    ? 'Observez les règles : le tour 1 commencera automatiquement à la fin du compte à rebours.'
+                    : (isHost
+                        ? 'Observez les règles, puis démarrez le premier tour quand vous le souhaitez.'
+                        : "Observez les règles en attendant que l'hôte démarre le premier tour.");
+                if (isHost && roomData.turnDuration <= 0) beginTradingButton.classList.remove('hidden');
+                else beginTradingButton.classList.add('hidden');
+            } else {
+                gameScreen.classList.remove('observation-mode');
+                observationControls.classList.add('hidden');
+                beginTradingButton.classList.add('hidden');
+            }
             
             var stockVal = calcPortfolioValue(me.portfolio, roomData.prices);
             var netWealth = me.cash + stockVal;
@@ -2595,31 +2650,23 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 return '<div class="rule-row"><span class="' + st.cls + '">' + st.name + ' <span style="font-size:11px; color:#64748b; font-weight:400;">(' + st.sector + ')</span> :</span> <div class="rule-words">' + encHTML + '</div></div>';
             }).join('');
 
-            var totalHoldings = getTotalHoldings(roomData.players);
-
             renderIndividualCharts();
-            renderHistoryTable();
 
             var tbody = document.getElementById('market-table-body');
+            var portfolioTotal = 0;
+            var hasHiddenPosition = false;
             tbody.innerHTML = activeStocks.map(function(s) {
                 var price = roomData.prices[s.id];
-                var diff = roomData.prevDiffs[s.id];
-                var bVol = (roomData.lastBuys && roomData.lastBuys[s.id]) || 0;
-                var sVol = (roomData.lastSells && roomData.lastSells[s.id]) || 0;
                 var secretActive = !!getActiveSecretForStock(s.id);
                 var owned = (me.portfolio && me.portfolio[s.id]) || 0;
                 var totalLineVal = owned * price;
-                var diffStr = diff > 0 ? '<span class="up">+' + diff + '€</span>' : (diff < 0 ? '<span class="down">' + diff + '€</span>' : '<span style="color:#64748b;">0€</span>');
-                var volStr = roomData.turn === 1 ? '-' : ('<span class="up">' + bVol + '</span> / <span class="down">' + sVol + '</span>');
                 var ownedColor = owned < 0 ? '#fb7185' : '#fbbf24';
-                var totHeld = totalHoldings[s.id] || 0;
-                if (secretActive) {
-                    diffStr = '???';
-                    volStr = '???';
-                }
-                return '<tr><td class="' + s.cls + '">' + s.name + ' <span style="font-size:11px; color:#94a3b8; font-weight:400;">(' + s.sector + ')</span></td><td class="right" style="font-weight:700;">' + (secretActive ? '???' : price + ' €') + '</td><td class="right" style="font-weight:600;">' + diffStr + '</td><td class="right">' + volStr + '</td><td class="right" style="color:#cbd5e1; font-weight:700;">' + totHeld + '</td><td class="right" style="font-weight:800; color:' + ownedColor + ';">' + owned + '</td><td class="right" style="color:#94a3b8;">' + (secretActive ? '???' : totalLineVal + ' €') + '</td></tr>';
+                if (secretActive && owned !== 0) hasHiddenPosition = true;
+                else portfolioTotal += totalLineVal;
+                return '<tr><td class="' + s.cls + '">' + s.name + '</td><td class="right" style="font-weight:700;">' + (secretActive ? '???' : price + ' €') + '</td><td class="right" style="font-weight:800; color:' + ownedColor + ';">' + owned + '</td><td class="right" style="color:#94a3b8;">' + (secretActive ? '???' : totalLineVal + ' €') + '</td></tr>';
 
             }).join('');
+            document.getElementById('portfolio-total').innerText = hasHiddenPosition ? '???' : portfolioTotal + ' €';
 
             document.getElementById('available-cash').innerText = me.cash;
             var controlsDiv = document.getElementById('order-controls');
@@ -2650,7 +2697,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                 }).join('');
                 updateProjectedCash();
 
-                if (me.manipUsed) {
+                if (roomData.allowManipulation === false || me.manipUsed) {
                     manipPanel.classList.add('hidden');
                 } else {
                     manipPanel.classList.remove('hidden');
@@ -2791,7 +2838,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             updates['players/' + myId + '/ready'] = true;
             updates['players/' + myId + '/order'] = Object.assign({}, pendingOrders);
 
-            if (!me.manipUsed) {
+            if (roomData.allowManipulation !== false && !me.manipUsed) {
                 var mStock = document.getElementById('manip-stock').value;
                 var mVal = parseInt(document.getElementById('manip-amount').value);
                 if (mStock && !isNaN(mVal) && mVal !== 0) {
@@ -2829,6 +2876,50 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
         }
 
         function processTurn(data) {
+            if (data.turn === 0) {
+                var firstTurnEndTime = data.turnDuration > 0
+                    ? Date.now() + (data.turnDuration * 1000)
+                    : 0;
+                var firstTurnPlayers = {};
+                var observationUpdates = {
+                    turn: 1,
+                    turnEndTime: firstTurnEndTime
+                };
+                for (var observationPid in data.players) {
+                    var observationPlayer = data.players[observationPid];
+                    var firstTurnPlayer = Object.assign({}, observationPlayer, {
+                        ready: !!observationPlayer.isBot,
+                        order: null,
+                        manip: null,
+                        secretStock: null,
+                        manipUsed: !!observationPlayer.isBot || data.allowManipulation === false,
+                        secretUsed: !!observationPlayer.isBot
+                    });
+                    firstTurnPlayers[observationPid] = firstTurnPlayer;
+                    observationUpdates['players/' + observationPid + '/ready'] = firstTurnPlayer.ready;
+                    observationUpdates['players/' + observationPid + '/order'] = null;
+                    observationUpdates['players/' + observationPid + '/manip'] = null;
+                    observationUpdates['players/' + observationPid + '/manipUsed'] = firstTurnPlayer.manipUsed;
+                    observationUpdates['players/' + observationPid + '/secretStock'] = null;
+                    observationUpdates['players/' + observationPid + '/secretUsed'] = firstTurnPlayer.secretUsed;
+                }
+
+                var firstTurnState = Object.assign({}, data, {
+                    turn: 1,
+                    turnEndTime: firstTurnEndTime,
+                    players: firstTurnPlayers
+                });
+                for (var firstBotId in firstTurnPlayers) {
+                    if (firstTurnPlayers[firstBotId].isBot) {
+                        var firstBotOrder = computeBotOrder(firstTurnPlayers[firstBotId], firstTurnState);
+                        firstTurnPlayers[firstBotId].order = firstBotOrder;
+                        observationUpdates['players/' + firstBotId + '/order'] = firstBotOrder;
+                    }
+                }
+                db.ref('rooms/' + roomCode).update(observationUpdates);
+                return;
+            }
+
             var players = data.players;
             var stockCount = data.stockCount || 4;
             var activeStocks = ALL_STOCKS.slice(0, stockCount);
@@ -2853,7 +2944,7 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
                     if (q < 0) totalSells[sid] += Math.abs(q);
                 }
 
-                if (p.manip && p.manip.stock && p.manip.amount) {
+                if (data.allowManipulation !== false && p.manip && p.manip.stock && p.manip.amount) {
                     totalManips[p.manip.stock] = (totalManips[p.manip.stock] || 0) + p.manip.amount;
                 }
 
@@ -2991,7 +3082,6 @@ N71||Lorsque les detentions totales sont inferieures a {DETENTIONS_MIN} actions,
             }).join('');
 
             document.getElementById('final-charts-slot').appendChild(document.getElementById('charts-card'));
-            document.getElementById('final-history-slot').appendChild(document.getElementById('history-card'));
             renderIndividualCharts();
             renderHistoryTable();
         }
