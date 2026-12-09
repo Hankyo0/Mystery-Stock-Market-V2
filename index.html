@@ -116,6 +116,11 @@
         .tag-mode { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: #334155; color: #e2e8f0; }
         .bot-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; background: #0f172a; padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; }
         .bot-row select { margin-bottom: 0; padding: 6px 10px; width: auto; font-size: 13px; }
+        .gm-cash-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #334155; }
+        .gm-cash-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .gm-cash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .gm-cash-actions input { width: 120px; margin: 0; }
+        .gm-cash-actions button { width: auto; padding: 8px 12px; }
         .special-box { background: rgba(88, 28, 135, 0.25); border: 1px solid rgba(168, 85, 247, 0.45); border-radius: 10px; padding: 14px; margin-top: 12px; }
         #screen-game.observation-mode #wealth-panel,
         #screen-game.observation-mode #charts-card,
@@ -340,6 +345,12 @@
             <div class="stat-label" style="font-weight:800; color:#fbbf24; margin-bottom:8px;">Tour 0 — Observation</div>
             <p id="observation-message" style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">Observez les règles avant le début des échanges.</p>
             <button id="begin-trading-btn" class="btn-amber hidden" onclick="forceCloseTurn()" style="max-width:320px; margin:0 auto;">Commencer le tour 1</button>
+        </div>
+
+        <div id="gm-cash-card" class="card hidden">
+            <div class="stat-label" style="font-weight:700; color:#fff; margin-bottom:4px;">💰 Ajuster les comptes des joueurs</div>
+            <p style="font-size:12px; color:#94a3b8; margin-bottom:8px;">Saisissez un montant en euros. Un retrait ne peut pas dépasser le solde du joueur.</p>
+            <div id="gm-cash-list"></div>
         </div>
 
         <div id="charts-card" class="card">
@@ -1647,6 +1658,111 @@ DG07||Si les détentions totales d'Êta après les ordres sont comprises entre 1
             });
         }
 
+        function adjustPlayerCash(playerId, direction, amountInput, buttons) {
+            if (!isHost || !roomData || roomData.hostOnly !== true || roomData.status !== 'playing') return;
+            if (direction !== -1 && direction !== 1) throw new Error('Invalid cash adjustment direction');
+
+            var amount = Number(amountInput.value);
+            if (!Number.isSafeInteger(amount) || amount <= 0) {
+                alert('Saisissez un montant entier positif.');
+                return;
+            }
+
+            var player = roomData.players && roomData.players[playerId];
+            if (!player || !Number.isSafeInteger(player.cash) || player.cash < 0) {
+                alert('Le compte du joueur est introuvable ou invalide.');
+                return;
+            }
+            if (direction < 0 && amount > player.cash) {
+                alert('Le retrait ne peut pas dépasser le solde du joueur.');
+                return;
+            }
+
+            buttons.forEach(function(button) { button.disabled = true; });
+            db.ref('rooms/' + roomCode + '/players/' + playerId + '/cash').transaction(function(currentCash) {
+                if (!Number.isSafeInteger(currentCash) || currentCash < 0) return;
+                var nextCash = currentCash + direction * amount;
+                if (!Number.isSafeInteger(nextCash) || nextCash < 0) return;
+                return nextCash;
+            }).then(function(result) {
+                if (!result.committed) {
+                    alert('Le solde a changé ou ne permet pas ce retrait.');
+                    return;
+                }
+                amountInput.value = '';
+                var inputs = document.querySelectorAll('#gm-cash-list input[data-player-id]');
+                inputs.forEach(function(input) {
+                    if (input.dataset.playerId === playerId) input.value = '';
+                });
+            }).catch(function(error) {
+                alert('Impossible de modifier le solde : ' + error.message);
+            }).then(function() {
+                buttons.forEach(function(button) { button.disabled = false; });
+            });
+        }
+
+        function renderGameMasterCashControls() {
+            var card = document.getElementById('gm-cash-card');
+            var list = document.getElementById('gm-cash-list');
+            var shouldShow = isHost && roomData.hostOnly === true && roomData.status === 'playing';
+            card.classList.toggle('hidden', !shouldShow);
+            if (!shouldShow) return;
+
+            var previousAmounts = {};
+            list.querySelectorAll('input[data-player-id]').forEach(function(input) {
+                previousAmounts[input.dataset.playerId] = input.value;
+            });
+            list.innerHTML = '';
+
+            Object.keys(roomData.players || {}).forEach(function(playerId) {
+                var player = roomData.players[playerId];
+                var row = document.createElement('div');
+                row.className = 'gm-cash-row';
+
+                var account = document.createElement('div');
+                var playerName = document.createElement('strong');
+                playerName.textContent = player.name + (player.isBot ? ' (Bot)' : '');
+                var balance = document.createElement('div');
+                balance.style.cssText = 'font-size:12px;color:#94a3b8;margin-top:3px;';
+                balance.textContent = 'Solde : ' + player.cash + ' €';
+                account.appendChild(playerName);
+                account.appendChild(balance);
+
+                var actions = document.createElement('div');
+                actions.className = 'gm-cash-actions';
+                var amountInput = document.createElement('input');
+                amountInput.type = 'number';
+                amountInput.min = '1';
+                amountInput.step = '1';
+                amountInput.placeholder = 'Montant (€)';
+                amountInput.setAttribute('aria-label', 'Montant à ajuster pour ' + player.name);
+                amountInput.dataset.playerId = playerId;
+                amountInput.value = previousAmounts[playerId] || '';
+
+                var removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.className = 'btn-red';
+                removeButton.textContent = 'Retirer';
+                var addButton = document.createElement('button');
+                addButton.type = 'button';
+                addButton.className = 'btn-green';
+                addButton.textContent = 'Ajouter';
+                removeButton.addEventListener('click', function() {
+                    adjustPlayerCash(playerId, -1, amountInput, [removeButton, addButton]);
+                });
+                addButton.addEventListener('click', function() {
+                    adjustPlayerCash(playerId, 1, amountInput, [removeButton, addButton]);
+                });
+
+                actions.appendChild(amountInput);
+                actions.appendChild(removeButton);
+                actions.appendChild(addButton);
+                row.appendChild(account);
+                row.appendChild(actions);
+                list.appendChild(row);
+            });
+        }
+
         function startTimerLoop() {
             if (timerInterval) clearInterval(timerInterval);
             if (!roomData || roomData.status !== 'playing' || !roomData.turnDuration || roomData.turnDuration <= 0) {
@@ -2178,6 +2294,7 @@ DG07||Si les détentions totales d'Êta après les ordres sont comprises entre 1
                 observationControls.classList.add('hidden');
                 beginTradingButton.classList.add('hidden');
             }
+            renderGameMasterCashControls();
             
             var stockVal = me ? calcPortfolioValue(me.portfolio, roomData.prices) : 0;
             var netWealth = me ? me.cash + stockVal : null;
