@@ -2,13 +2,15 @@
 
 La banque de 71 règles est intégrée au jeu. Chaque partie tire une règle distincte par entreprise active ; ses cibles et ses paramètres sont choisis au démarrage et restent fixes pendant la partie. Les règles N58 à N64 adaptent leurs effets au cours de l'entreprise, et les règles N65 à N71 au nombre d'actions détenues.
 
+Les formulations présentées pour chaque règle ci-dessous correspondent aux textes condensés affichés pendant la partie.
+
 ## Conventions de lecture
 
 - `[CIBLE PRINCIPALE]` désigne l'entreprise concernée par la règle. `[CIBLE A]` et `[CIBLE B]` désignent d'autres entreprises actives choisies au hasard, sans doublon dans la règle. Les cibles sont tirées au début de la partie et restent les mêmes jusqu'à la fin ; les lettres sont propres à chaque règle.
 - Tout paramètre numérique entre crochets est tiré au hasard au début de chaque partie et reste fixe pendant celle-ci. Un même paramètre répété dans une règle garde la même valeur ; les paramètres d'une autre règle sont tirés séparément.
 - `[TOUR_BASCULE]` est le tour où la règle adopte son second régime ; il est tiré en fonction du nombre total de tours de la partie.
 - Les plages proposées ci-dessous couvrent les paramètres numériques de toutes les règles. Les valeurs sont tirées au hasard au début de la partie, selon le pas indiqué, et respectent les contraintes de chaque règle.
-- Les montants en **euros (€)** sont des variations fixes du cours ; les variations en **%** s'appliquent au cours actuel.
+- Les montants exprimés en **€** sont des variations fixes du cours ; les variations en **%** s'appliquent au cours actuel.
 - Dans les règles N30 à N39 et N42, l'écart entre achats et ventes de la cible détermine le sens du mouvement : plus d'achats entraîne une hausse, plus de ventes une baisse, et des volumes égaux ne changent pas le cours. L'historique ou le niveau du cours détermine le montant appliqué.
 - Les seuils comptant des actions, des entreprises, des détentions ou des tours sont des entiers, sauf indication d'un pas différent.
 - La règle est évaluée à la clôture du tour pour déterminer la variation du tour suivant.
@@ -25,7 +27,7 @@ La banque de 71 règles est intégrée au jeu. Chaque partie tire une règle dis
 
 - **Variations fixes :** `[MONTANT_HAUSSE]`, `[MONTANT_BAISSE]` et `[MONTANT_PAR_ACTION]` sont tirés entre **10 et 20 €**, par pas de **10 €**. Pour N30 à N39, N42 et N51 à N71, `[MONTANT_BASE]` est tiré entre **10 et 20 €** ; lorsqu'elles sont utilisées, les valeurs `[MONTANT_RENFORCE]` sont tirées entre **20 et 30 €**, par pas de **10 €**, et restent supérieures au montant de base.
 - **Variations en pourcentage :** `[TAUX_HAUSSE]` et `[TAUX_BAISSE]` sont tirés entre **6 et 20 %**, par pas de **1 %**.
-- **Tendances :** `[NB_TOURS]` est tiré entre **2 et 3 tours** ; `[SEUIL_HAUSSE]` entre **8 et 12 %** ; `[SEUIL_BAISSE]` entre **10 et 20 €** ; `[SEUIL_AMPLITUDE]` entre **10 et 20 %**. Les seuils en pourcentage avancent par pas de **1 %**, ceux en euros par pas de **10 €**.
+- **Tendances :** `[NB_TOURS]` est tiré entre **2 et 3 tours** ; `[SEUIL_HAUSSE]` entre **8 et 12 %** ; `[SEUIL_BAISSE]` entre **10 et 20 €** ; `[SEUIL_AMPLITUDE]` entre **10 et 20 %**. Les seuils exprimés en **%** avancent par pas de **1 %**, ceux exprimés en **€** par pas de **10 €**.
 - **Écart de marché :** `[SEUIL_MARCHE_HAUT]` et `[SEUIL_MARCHE_BAS]` sont tirés entre **1 et 3 %**, par pas de **1 %**. `[ECART_MIN_ENTREPRISES]` est tiré entre **1 et 2 entreprises** ; `[ECART_MIN_ACTIONS]` entre **1 et 3 actions**.
 - **Ordres :** `[SEUIL_VENTES]` est tiré entre **2 et 4 actions**, `[SEUIL_VOLUME]` entre **3 et 7 actions**, `[SEUIL_ORDRES_NETS]` entre **4 et 7 actions**, `[SEUIL_ACHATS_MIN]` entre **1 et 3 actions**. `[MULTIPLICATEUR]` est tiré entre **1,5 et 2,5 fois**, par pas de **0,5**.
 - **Comparaisons de cours :** `[SEUIL_ECART_COURS]` est tiré entre **5 et 20 %**, par pas de **1 %**.
@@ -36,241 +38,241 @@ La banque de 71 règles est intégrée au jeu. Chaque partie tire une règle dis
 ## Famille 1 — Largeur et direction du marché (7 règles)
 
 ### N01 — [CIBLE PRINCIPALE]
-Si une majorité stricte des entreprises actives a progressé au tour précédent, le cours gagne **+[TAUX_HAUSSE] %**. Si une majorité stricte a baissé, il perd **-[TAUX_BAISSE] %**. Sinon, il ne varie pas.
+Si une majorité stricte des entreprises actives a progressé au tour précédent, le cours augmente de **[TAUX_HAUSSE]** %. Si une majorité stricte des entreprises actives a baissé, il diminue de **[TAUX_BAISSE]** % ; sinon, il reste stable.
 
 ### N02 — [CIBLE PRINCIPALE]
-Si l'indice du marché était positif au tour précédent, **+[TAUX_HAUSSE] %** ; sinon, **-[TAUX_BAISSE] %**.
+Si l'indice du marché était positif au tour précédent, le cours augmente de **[TAUX_HAUSSE]** % ; sinon, il diminue de **[TAUX_BAISSE]** %.
 
 ### N03 — [CIBLE PRINCIPALE]
-Si les entreprises en hausse sont au moins aussi nombreuses que celles en baisse au tour précédent, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les entreprises en hausse étaient au moins aussi nombreuses que celles en baisse au tour précédent, le cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N04 — [CIBLE PRINCIPALE]
-Si le nombre d'entreprises en hausse dépasse celui des entreprises en baisse d'au moins **[ECART_MIN_ENTREPRISES] entreprises**, **+[MONTANT_HAUSSE] €**. Si l'inverse est vrai, **-[MONTANT_BAISSE] €**. Sinon, pas de variation.
+Si le nombre d'entreprises en hausse dépasse celui des entreprises en baisse d'au moins **[ECART_MIN_ENTREPRISES]**, le cours augmente de **[MONTANT_HAUSSE]** €. Si l'écart inverse atteint ce seuil, il diminue de **[MONTANT_BAISSE]** € ; sinon, il reste stable.
 
 ### N05 — [CIBLE PRINCIPALE]
-Si la variation moyenne du marché au tour précédent dépasse **+[SEUIL_MARCHE_HAUT] %**, **+[TAUX_HAUSSE] %** ; si elle est inférieure à **-[SEUIL_MARCHE_BAS] %**, **-[TAUX_BAISSE] %** ; sinon, pas de variation.
+Si la variation moyenne du marché au tour précédent dépasse **[SEUIL_MARCHE_HAUT]** % à la hausse, le cours augmente de **[TAUX_HAUSSE]** % ; si elle baisse de plus de **[SEUIL_MARCHE_BAS]** %, il diminue de **[TAUX_BAISSE]** % ; sinon, il reste stable.
 
 ### N06 — [CIBLE PRINCIPALE]
-Si le volume total des achats du marché dépasse celui des ventes, **+[TAUX_HAUSSE] %**. Si les ventes dépassent les achats, **-[TAUX_BAISSE] %** ; à égalité, pas de variation.
+Si les achats totaux du marché dépassent les ventes, le cours augmente de **[TAUX_HAUSSE]** %. Si les ventes dépassent les achats, il diminue de **[TAUX_BAISSE]** % ; à égalité, il reste stable.
 
 ### N07 — [CIBLE PRINCIPALE]
-Si l'indice du marché est supérieur à sa moyenne des **[NB_TOURS] derniers tours**, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si l'indice du marché dépasse sa moyenne des **[NB_TOURS]** derniers tours, le cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ## Famille 2 — Comparaisons entre entreprises (7 règles)
 
 ### N08 — [CIBLE PRINCIPALE]
-Si le cours de [CIBLE A] a progressé au tour précédent, **+[TAUX_HAUSSE] %** ; sinon, **-[TAUX_BAISSE] %**.
+Si le cours de [CIBLE A] a progressé au tour précédent, celui de l'entreprise augmente de **[TAUX_HAUSSE]** % ; sinon, il diminue de **[TAUX_BAISSE]** %.
 
 ### N09 — [CIBLE PRINCIPALE]
-Si son volume d'achats du tour dépasse celui de [CIBLE A], **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les achats de l'entreprise dépassent ceux de [CIBLE A], son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N10 — [CIBLE PRINCIPALE]
-Si son volume de ventes est inférieur à celui de [CIBLE A], **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les ventes de l'entreprise sont inférieures à celles de [CIBLE A], son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N11 — [CIBLE PRINCIPALE]
-Si sa variation en pourcentage au tour précédent est supérieure à celle de [CIBLE A], **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si sa variation en pourcentage au tour précédent dépasse celle de [CIBLE A], son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N12 — [CIBLE PRINCIPALE]
-Si son cours actuel dépasse celui de [CIBLE A] d'au moins **[SEUIL_ECART_COURS] %**, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si son cours dépasse celui de [CIBLE A] d'au moins **[SEUIL_ECART_COURS]** %, il augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N13 — [CIBLE PRINCIPALE]
-Si [CIBLE A] a baissé et [CIBLE B] a progressé au tour précédent, **+[TAUX_HAUSSE] %** ; sinon, **-[TAUX_BAISSE] %**.
+Si [CIBLE A] a baissé et [CIBLE B] a progressé au tour précédent, le cours augmente de **[TAUX_HAUSSE]** % ; sinon, il diminue de **[TAUX_BAISSE]** %.
 
 ### N14 — [CIBLE PRINCIPALE]
-Si la moyenne des variations de [CIBLE A] et [CIBLE B] au tour précédent est positive, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si la moyenne des variations de [CIBLE A] et [CIBLE B] était positive au tour précédent, le cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ## Famille 3 — Volumes d'ordres et absence d'activité (8 règles)
 
 ### N15 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les achats de l'entreprise dépassent ses ventes pendant le tour, son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N16 — [CIBLE PRINCIPALE]
-Si personne n'achète son action pendant le tour, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si personne n'achète d'actions de l'entreprise pendant le tour, son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N17 — [CIBLE PRINCIPALE]
-Si au moins **[SEUIL_VENTES] actions** sont vendues pendant le tour, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si au moins **[SEUIL_VENTES]** actions de l'entreprise sont vendues pendant le tour, son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N18 — [CIBLE PRINCIPALE]
-Pour chaque action nette achetée pendant le tour, **+[MONTANT_PAR_ACTION] €** ; pour chaque action nette vendue, **-[MONTANT_PAR_ACTION] €**. Aucun ordre net ne produit aucune variation.
+Pour chaque action achetée au-delà des ventes, le cours augmente de **[MONTANT_PAR_ACTION]** € ; pour chaque action vendue au-delà des achats, il baisse d'autant. À l'équilibre, il reste stable.
 
 ### N19 — [CIBLE PRINCIPALE]
-Si le total de ses achats et ventes atteint au moins **[SEUIL_VOLUME] actions** pendant le tour, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les achats et ventes d'actions de l'entreprise totalisent au moins **[SEUIL_VOLUME]** actions pendant le tour, son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N20 — [CIBLE PRINCIPALE]
-Si son volume d'achats dépasse d'au moins **[ECART_MIN_ACTIONS] actions** le volume moyen d'achats par entreprise active, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les achats de l'entreprise dépassent la moyenne des achats par entreprise active d'au moins **[ECART_MIN_ACTIONS]**, son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N21 — [CIBLE PRINCIPALE]
-Si au moins **[SEUIL_ACHATS_MIN] actions** sont achetées et que le volume total d'achats du marché atteint au moins **[MULTIPLICATEUR] fois** son volume total de ventes, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les achats de l'entreprise atteignent au moins le seuil de **[SEUIL_ACHATS_MIN]** et que les achats totaux du marché atteignent au moins **[MULTIPLICATEUR]** fois les ventes totales, son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N22 — [CIBLE PRINCIPALE]
-Si aucun ordre n'est passé sur son action pendant le tour, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si aucun ordre n'est passé sur l'action pendant le tour, son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ## Famille 4 — Détentions et évolution des portefeuilles (7 règles)
 
 ### N23 — [CIBLE PRINCIPALE]
-Pour chaque action nette ajoutée aux détentions totales pendant le tour, **-[MONTANT_PAR_ACTION] €** ; pour chaque action nette retirée, **+[MONTANT_PAR_ACTION] €**. Une détention inchangée ne produit aucune variation.
+Chaque action ajoutée aux détentions totales de l'entreprise pendant le tour fait baisser son cours de **[MONTANT_PAR_ACTION]** € ; chaque action retirée le fait monter d'autant. Sans variation, le cours reste stable.
 
 ### N24 — [CIBLE PRINCIPALE]
-Si les détentions totales après les ordres sont comprises entre **[DETENTIONS_MIN] et [DETENTIONS_MAX] actions inclusivement**, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les joueurs détiennent au total entre **[DETENTIONS_MIN]** et **[DETENTIONS_MAX]** actions après leurs ordres, bornes incluses, le cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N25 — [CIBLE PRINCIPALE]
-Si ses détentions nettes totales augmentent d'au moins **[SEUIL_VARIATION_DETENTIONS] actions**, **-[MONTANT_PAR_ACTION] € par action nette ajoutée**. Si elles diminuent d'au moins **[SEUIL_VARIATION_DETENTIONS] actions**, **+[MONTANT_PAR_ACTION] € par action nette retirée**. Pour une variation plus faible, **-[MONTANT_BAISSE] €**.
+Si les détentions nettes totales augmentent d'au moins **[SEUIL_VARIATION_DETENTIONS]** actions, le cours baisse de **[MONTANT_PAR_ACTION]** € par action ajoutée. Si elles diminuent d'au moins **[SEUIL_VARIATION_DETENTIONS]** actions, il augmente du même montant par action retirée. Sinon, il baisse de **[MONTANT_BAISSE]** €.
 
 ### N26 — [CIBLE PRINCIPALE]
-Si les détentions nettes totales sont inférieures à **[SEUIL_DETENTIONS_BASSES] actions**, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les détentions nettes totales sont sous le seuil de **[SEUIL_DETENTIONS_BASSES]**, le cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N27 — [CIBLE PRINCIPALE]
-Si la somme des positions nettes de tous les joueurs sur son action est égale à **[SEUIL_POSITION_NETTE] actions** après les ordres, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si la somme des positions nettes de tous les joueurs sur cette action atteint exactement **[SEUIL_POSITION_NETTE]** après les ordres, le cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N28 — [CIBLE PRINCIPALE]
-Si les détentions nettes totales diminuent pendant le tour, **+[MONTANT_PAR_ACTION] € par action nette retirée** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les détentions nettes totales diminuent pendant le tour, le cours augmente de **[MONTANT_PAR_ACTION]** € par action retirée ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N29 — [CIBLE PRINCIPALE]
-Si les détentions totales après les ordres sont comprises entre **[DETENTIONS_MIN] et [DETENTIONS_MAX] actions inclusivement** et ont augmenté pendant le tour, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les détentions totales sont entre **[DETENTIONS_MIN]** et **[DETENTIONS_MAX]** actions après les ordres, bornes incluses, et ont augmenté pendant le tour, le cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ## Famille 5 — Tendances, séries et retournements (7 règles)
 
 ### N30 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Si son cours a progressé lors des **[NB_TOURS] tours précédents**, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Si le cours a augmenté à chacun des **[NB_TOURS]** tours précédents, la variation passe à **[MONTANT_RENFORCE]** € dans le sens des ordres. À égalité, le cours reste stable.
 
 ### N31 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Si son cours a baissé au tour précédent, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Après une baisse au tour précédent, la variation passe à **[MONTANT_RENFORCE]** € dans le sens des ordres. À égalité, le cours reste stable.
 
 ### N32 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Si sa hausse au tour précédent a atteint au moins **[SEUIL_HAUSSE] %**, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Après une hausse d'au moins **[SEUIL_HAUSSE]** % au tour précédent, la variation passe à **[MONTANT_RENFORCE]** €. À égalité, le cours reste stable.
 
 ### N33 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Si son cours a baissé d'au moins **[SEUIL_BAISSE] €** au tour précédent, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Après une baisse d'au moins **[SEUIL_BAISSE]** € au tour précédent, la variation passe à **[MONTANT_RENFORCE]** €. À égalité, le cours reste stable.
 
 ### N34 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Si son cours a progressé lors de chacun des **[NB_TOURS] tours précédents** ou s'il a baissé lors de chacun d'eux, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Si le cours a augmenté à chacun des **[NB_TOURS]** tours précédents ou baissé à chacun d'eux, la variation passe à **[MONTANT_RENFORCE]** €. À égalité, le cours reste stable.
 
 ### N35 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Si l'amplitude de sa variation au tour précédent a dépassé **[SEUIL_AMPLITUDE] %**, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Si la hausse ou la baisse précédente dépasse **[SEUIL_AMPLITUDE]** %, la variation passe à **[MONTANT_RENFORCE]** €. À égalité, le cours reste stable.
 
 ### N36 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Si son cours a rebondi au tour précédent après une baisse le tour d'avant, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Si le cours a baissé au tour d'avant puis rebondi au tour précédent, la variation passe à **[MONTANT_RENFORCE]** €. À égalité, le cours reste stable.
 
 ## Famille 6 — Niveaux de cours et zones de prix (7 règles)
 
 ### N37 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Lorsque son cours actuel est inférieur à **[SEUIL_COURS_BAS] €**, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Sous **[SEUIL_COURS_BAS]** €, la variation passe à **[MONTANT_RENFORCE]** €. À égalité, le cours reste stable.
 
 ### N38 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Lorsque son cours actuel dépasse **[SEUIL_COURS_HAUT] €**, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Au-dessus de **[SEUIL_COURS_HAUT]** €, la variation passe à **[MONTANT_RENFORCE]** €. À égalité, le cours reste stable.
 
 ### N39 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Lorsque son cours actuel est compris entre **[COURS_MIN] et [COURS_MAX] € inclusivement**, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Entre **[COURS_MIN]** et **[COURS_MAX]** €, limites comprises, la variation passe à **[MONTANT_RENFORCE]** €. À égalité, le cours reste stable.
 
 ### N40 — [CIBLE PRINCIPALE]
-Si son cours est inférieur au cours moyen du marché, **+[TAUX_HAUSSE] %** ; sinon, **-[TAUX_BAISSE] %**.
+Si son cours est inférieur à la moyenne des cours du marché, il augmente de **[TAUX_HAUSSE]** % ; sinon, il diminue de **[TAUX_BAISSE]** %.
 
 ### N41 — [CIBLE PRINCIPALE]
-Si son cours actuel est supérieur d'au moins **[SEUIL_ECART_COURS] %** à celui de [CIBLE A], **-[MONTANT_BAISSE] €** ; sinon, **+[MONTANT_HAUSSE] €**.
+Si son cours actuel dépasse celui de [CIBLE A] d'au moins **[SEUIL_ECART_COURS]** %, il diminue de **[MONTANT_BAISSE]** € ; sinon, il augmente de **[MONTANT_HAUSSE]** €.
 
 ### N42 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ses ventes pendant le tour, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. Si son cours a franchi **[SEUIL_FRANCHISSEMENT] €** à la hausse au tour précédent, utiliser plutôt **[MONTANT_RENFORCE] €** dans le sens des ordres. À égalité, pas de variation.
+Si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. Si le cours a franchi **[SEUIL_FRANCHISSEMENT]** € à la hausse au tour précédent, la variation passe à **[MONTANT_RENFORCE]** €. À égalité, le cours reste stable.
 
 ### N43 — [CIBLE PRINCIPALE]
-Si son cours actuel est le plus bas du marché, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si son cours actuel est le plus bas du marché, il augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ## Famille 7 — Conditions combinées (7 règles)
 
 ### N44 — [CIBLE PRINCIPALE]
-Si personne n'a acheté son action pendant le tour et que la majorité du marché a progressé au tour précédent, **+[TAUX_HAUSSE] %** ; sinon, **-[TAUX_BAISSE] %**.
+Si aucune action de l'entreprise n'est achetée pendant le tour et que la majorité du marché a progressé au tour précédent, son cours augmente de **[TAUX_HAUSSE]** % ; sinon, il diminue de **[TAUX_BAISSE]** %.
 
 ### N45 — [CIBLE PRINCIPALE]
-Si ses achats dépassent ceux de [CIBLE A] et que [CIBLE A] a baissé au tour précédent, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les achats de l'entreprise dépassent ceux de [CIBLE A] et que cette dernière a baissé au tour précédent, son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N46 — [CIBLE PRINCIPALE]
-Si aucune action n'a été vendue pendant le tour et que ses détentions totales sont comprises entre **[DETENTIONS_MIN] et [DETENTIONS_MAX] actions inclusivement**, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si aucune action n'est vendue et que les détentions totales sont entre **[DETENTIONS_MIN]** et **[DETENTIONS_MAX]** actions incluses, le cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N47 — [CIBLE PRINCIPALE]
-Si le volume d'achats de [CIBLE A] dépasse le sien et que son cours a baissé au tour précédent, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si les achats de [CIBLE A] dépassent ceux de l'entreprise et que le cours de l'entreprise a baissé au tour précédent, il augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N48 — [CIBLE PRINCIPALE]
-Si [CIBLE A] a baissé au tour précédent et que personne n'a vendu [CIBLE PRINCIPALE] pendant le tour, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si [CIBLE A] a baissé au tour précédent et que personne n'a vendu d'actions de [CIBLE PRINCIPALE] pendant le tour, le cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N49 — [CIBLE PRINCIPALE]
-Si la majorité du marché a baissé au tour précédent et que ses achats dépassent ses ventes pendant le tour, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si la majorité des entreprises du marché a baissé au tour précédent et que les achats de l'entreprise dépassent ses ventes, son cours augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ### N50 — [CIBLE PRINCIPALE]
-Si ses détentions totales ont diminué pendant le tour alors que son cours a progressé au tour précédent, **+[MONTANT_HAUSSE] €** ; sinon, **-[MONTANT_BAISSE] €**.
+Si ses détentions totales diminuent pendant le tour et que son cours a progressé au tour précédent, il augmente de **[MONTANT_HAUSSE]** € ; sinon, il diminue de **[MONTANT_BAISSE]** €.
 
 ## Famille 8 — Régimes évolutifs au cours de la partie (7 règles)
 
 Les règles de cette famille changent de condition ou de réaction au tour `[TOUR_BASCULE]`. Dans chaque régime, les ordres des joueurs peuvent conduire à une hausse comme à une baisse ; certaines règles font aussi varier le cours en cas d'inaction.
 
 ### N51 — Inversion de l'effet des ordres
-Avant `[TOUR_BASCULE]`, si les achats de [CIBLE PRINCIPALE] dépassent ses ventes pendant le tour, **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, l'effet s'inverse et se renforce : les achats nets entraînent **-[MONTANT_RENFORCE] €**, les ventes nettes **+[MONTANT_RENFORCE] €**. À l'équilibre, pas de variation.
+Avant le tour **[TOUR_BASCULE]**, si les achats dépassent les ventes, le cours augmente de **[MONTANT_BASE]** € ; si les ventes les dépassent, il baisse d'autant. À partir de ce tour, les achats le font baisser de **[MONTANT_RENFORCE]** € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
 
 ### N52 — Seuil d'ordres évolutif
-Avant `[TOUR_BASCULE]`, si les achats de [CIBLE PRINCIPALE] dépassent ses ventes d'au moins **[SEUIL_ORDRES_NETS] actions**, le cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats d'au moins autant, il perd **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, le seuil passe à **[SEUIL_ACHATS_MIN] actions** et le montant à **[MONTANT_RENFORCE] €**, dans le sens des ordres nets. Sous le seuil en vigueur, pas de variation.
+Avant le tour **[TOUR_BASCULE]**, un écart d'au moins **[SEUIL_ORDRES_NETS]** actions entre achats et ventes fait varier le cours de **[MONTANT_BASE]** € dans le sens des ordres. À partir de ce tour, le seuil d'écart passe à **[SEUIL_ACHATS_MIN]** et la variation atteint **[MONTANT_RENFORCE]** €. Sous le seuil applicable, le cours reste stable.
 
 ### N53 — L'inaction devient pénalisante
-Avant `[TOUR_BASCULE]`, les achats nets de [CIBLE PRINCIPALE] entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €** ; aucun ordre net ne change le cours. À partir de `[TOUR_BASCULE]`, ces effets liés aux ordres restent les mêmes, mais l'absence totale d'achats et de ventes entraîne **-[MONTANT_RENFORCE] €**.
+Avant le tour **[TOUR_BASCULE]**, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant ; à l'équilibre, il reste stable. À partir de ce tour, ces effets se poursuivent, mais l'absence totale d'ordres fait baisser le cours de **[MONTANT_RENFORCE]** €.
 
-### N54 — Passage des euros aux pourcentages
-Avant `[TOUR_BASCULE]`, des achats nets sur [CIBLE PRINCIPALE] entraînent **+[MONTANT_BASE] €** et des ventes nettes **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, les achats nets entraînent **+[TAUX_HAUSSE] %** et les ventes nettes **-[TAUX_BAISSE] %** du cours actuel. À l'équilibre, pas de variation dans les deux régimes.
+### N54 — Passage des € aux %
+Avant le tour **[TOUR_BASCULE]**, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant. À partir de ce tour, les achats font monter le cours de **[TAUX_HAUSSE]** % de sa valeur actuelle et les ventes le font baisser de **[TAUX_BAISSE]** % de cette valeur ; à l'équilibre, il reste stable.
 
 ### N55 — Du volume aux détentions
-Avant `[TOUR_BASCULE]`, si les achats de [CIBLE A] dépassent ses ventes pendant le tour, [CIBLE PRINCIPALE] gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, [CIBLE PRINCIPALE] perd **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, si les détentions totales de [CIBLE PRINCIPALE] après les ordres sont comprises entre **[DETENTIONS_MIN] et [DETENTIONS_MAX] actions inclusivement**, elle gagne **+[MONTANT_RENFORCE] €** ; sinon, elle perd **-[MONTANT_BASE] €**.
+Avant le tour **[TOUR_BASCULE]**, le cours varie de **[MONTANT_BASE]** € dans le sens des ordres de [CIBLE A] ; à l'équilibre, il reste stable. Ensuite, si les joueurs détiennent entre **[DETENTIONS_MIN]** et **[DETENTIONS_MAX]** actions de l'entreprise après les ordres, limites comprises, le cours augmente de **[MONTANT_RENFORCE]** € ; sinon, il baisse de **[MONTANT_BASE]** €.
 
 ### N56 — La tendance se retourne
-Avant `[TOUR_BASCULE]`, si le cours de [CIBLE A] a progressé au tour précédent, [CIBLE PRINCIPALE] gagne **+[MONTANT_BASE] €** ; s'il a baissé, elle perd **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, cette relation s'inverse et se renforce : une hausse de [CIBLE A] entraîne **-[MONTANT_RENFORCE] €**, une baisse entraîne **+[MONTANT_RENFORCE] €**. Une variation nulle de [CIBLE A] n'entraîne aucun changement dans les deux régimes.
+Avant le tour **[TOUR_BASCULE]**, si [CIBLE A] a progressé au tour précédent, le cours augmente de **[MONTANT_BASE]** € ; si elle a baissé, il diminue d'autant. À partir de ce tour, une hausse de [CIBLE A] fait baisser le cours de **[MONTANT_RENFORCE]** € et une baisse le fait monter d'autant. Si [CIBLE A] n'a pas varié, le cours reste stable.
 
 ### N57 — Du flux individuel au mouvement du marché
-Avant `[TOUR_BASCULE]`, si les achats de [CIBLE PRINCIPALE] dépassent ses ventes, son cours gagne **+[MONTANT_BASE] €** ; si ses ventes dépassent ses achats, il perd **-[MONTANT_BASE] €**. À partir de `[TOUR_BASCULE]`, si une majorité stricte des entreprises actives reçoit plus d'achats que de ventes, [CIBLE PRINCIPALE] gagne **+[MONTANT_RENFORCE] €** ; si une majorité stricte reçoit plus de ventes que d'achats, elle perd **-[MONTANT_RENFORCE] €**. En l'absence de majorité dans un sens ou dans l'autre, pas de variation.
+Avant le tour **[TOUR_BASCULE]**, le cours varie de **[MONTANT_BASE]** € dans le sens des ordres ; à l'équilibre, il reste stable. Ensuite, si une majorité stricte des entreprises actives reçoit plus d'achats que de ventes, le cours monte de **[MONTANT_RENFORCE]** € ; si elle reçoit plus de ventes que d'achats, il baisse d'autant. Sans majorité, il reste stable.
 
 ## Famille 9 — Réactions au niveau du cours (7 règles proposées)
 
 Le régime de chaque règle dépend du cours actuel de [CIBLE PRINCIPALE]. Les seuils restent fixes pendant la partie, mais les joueurs peuvent faire passer le cours d'une zone à l'autre par leurs ordres. Dans chaque zone, les achats et les ventes peuvent entraîner une hausse ou une baisse ; certaines règles prévoient aussi une conséquence à l'inaction.
 
 ### N58 — Les ordres s'inversent au-dessus du seuil
-Tant que le cours de [CIBLE PRINCIPALE] est inférieur à **[SEUIL_COURS_BAS] €**, les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €**. Dès que le cours atteint ce seuil, l'effet s'inverse et se renforce : les achats nets entraînent **-[MONTANT_RENFORCE] €** et les ventes nettes **+[MONTANT_RENFORCE] €**. À l'équilibre, pas de variation.
+Sous **[SEUIL_COURS_BAS]** €, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant. À partir de ce seuil, les achats le font baisser de **[MONTANT_RENFORCE]** € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
 
 ### N59 — Une réaction plus forte aux cours élevés
-Si le cours de [CIBLE PRINCIPALE] est inférieur à **[SEUIL_COURS_BAS] €**, les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €**. À partir de ce seuil, les mêmes ordres entraînent respectivement **+[MONTANT_RENFORCE] €** et **-[MONTANT_RENFORCE] €**. À l'équilibre, pas de variation.
+Sous **[SEUIL_COURS_BAS]** €, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant. À partir de ce seuil, ils gardent le même sens, mais la variation atteint **[MONTANT_RENFORCE]** € ; à l'équilibre, le cours reste stable.
 
-### N60 — Des euros aux pourcentages selon le cours
-Sous **[SEUIL_COURS_BAS] €**, les achats nets sur [CIBLE PRINCIPALE] entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €**. À partir de ce seuil, les achats nets entraînent **+[TAUX_HAUSSE] %** et les ventes nettes **-[TAUX_BAISSE] %** du cours actuel. À l'équilibre, pas de variation dans les deux zones.
+### N60 — Des € aux % selon le cours
+Sous **[SEUIL_COURS_BAS]** €, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant. À partir de ce seuil, les achats font monter le cours de **[TAUX_HAUSSE]** % de sa valeur actuelle et les ventes le font baisser de **[TAUX_BAISSE]** % de cette valeur ; à l'équilibre, il reste stable.
 
 ### N61 — Un corridor de cours à effet inversé
-Si le cours de [CIBLE PRINCIPALE] est compris entre **[COURS_MIN] et [COURS_MAX] € inclusivement**, les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €**. En dessous ou au-dessus de ce corridor, l'effet s'inverse et se renforce : les achats nets entraînent **-[MONTANT_RENFORCE] €** et les ventes nettes **+[MONTANT_RENFORCE] €**. À l'équilibre, pas de variation.
+Entre **[COURS_MIN]** et **[COURS_MAX]** € inclus, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant. Hors de cette plage, les achats le font baisser de **[MONTANT_RENFORCE]** € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
 
 ### N62 — Le seuil d'ordres dépend du cours
-Sous **[SEUIL_COURS_BAS] €**, tout déséquilibre net des ordres sur [CIBLE PRINCIPALE] fait varier le cours de **[MONTANT_BASE] €** dans le sens des ordres ; à l'équilibre, pas de variation. À partir du seuil, il faut un écart d'au moins **[SEUIL_ORDRES_NETS] actions** entre achats et ventes pour déclencher **+[MONTANT_RENFORCE] €** en cas d'achats nets ou **-[MONTANT_RENFORCE] €** en cas de ventes nettes. En dessous de cet écart, pas de variation.
+Sous **[SEUIL_COURS_BAS]** €, tout déséquilibre net entre achats et ventes fait varier le cours de **[MONTANT_BASE]** € dans le sens des ordres. À partir de ce seuil, l'écart doit atteindre **[SEUIL_ORDRES_NETS]** actions pour produire une variation de **[MONTANT_RENFORCE]** € dans ce sens ; sinon, le cours reste stable.
 
 ### N63 — L'inaction dépend de la zone de prix
-Sous **[SEUIL_COURS_BAS] €**, les achats nets entraînent **+[MONTANT_BASE] €**, les ventes nettes **-[MONTANT_BASE] €** et l'absence totale d'ordres **+[MONTANT_RENFORCE] €**. À partir du seuil, les effets des achats et des ventes s'inversent et se renforcent ; l'absence totale d'ordres entraîne **-[MONTANT_RENFORCE] €**. À l'équilibre avec des ordres des deux côtés, pas de variation.
+Sous **[SEUIL_COURS_BAS]** €, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant ; sans ordre, il monte de **[MONTANT_RENFORCE]** €. À partir du seuil, achats et ventes inversent leur effet, avec des variations de **[MONTANT_RENFORCE]** € ; sans ordre, le cours baisse d'autant. À l'équilibre avec des ordres, il reste stable.
 
 ### N64 — Le passage du seuil inverse l'influence d'une autre entreprise
-Sous **[SEUIL_COURS_BAS] €**, les achats nets de [CIBLE A] entraînent **+[MONTANT_BASE] €** sur [CIBLE PRINCIPALE] et les ventes nettes de [CIBLE A] entraînent **-[MONTANT_BASE] €**. À partir de ce seuil, la relation s'inverse et se renforce : les achats nets de [CIBLE A] entraînent **-[MONTANT_RENFORCE] €** et ses ventes nettes **+[MONTANT_RENFORCE] €**. À l'équilibre sur [CIBLE A], pas de variation.
+Sous **[SEUIL_COURS_BAS]** €, si les achats de [CIBLE A] dépassent ses ventes, le cours de [CIBLE PRINCIPALE] augmente de **[MONTANT_BASE]** € ; si ses ventes les dépassent, il baisse d'autant. À partir de ce seuil, ses achats le font baisser de **[MONTANT_RENFORCE]** € et ses ventes le font monter d'autant ; à l'équilibre sur [CIBLE A], le cours reste stable.
 
 ## Famille 10 — Réactions au nombre d'actions détenues (7 règles proposées)
 
 Dans cette famille, les détentions désignent le nombre total d'actions nettes de [CIBLE PRINCIPALE] détenues par l'ensemble des joueurs après leurs ordres du tour. Les achats et les ventes modifient ces détentions et peuvent donc faire basculer la règle entre ses régimes. Dans chaque régime, les joueurs peuvent provoquer une hausse ou une baisse du cours.
 
 ### N65 — L'effet des ordres s'inverse quand l'entreprise est détenue
-Lorsque les détentions totales de [CIBLE PRINCIPALE] sont inférieures à **[DETENTIONS_MIN] actions**, les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €**. À partir de **[DETENTIONS_MIN] actions**, l'effet s'inverse et se renforce : les achats nets entraînent **-[MONTANT_RENFORCE] €** et les ventes nettes **+[MONTANT_RENFORCE] €**. À l'équilibre, pas de variation.
+Sous le seuil de détention totale de **[DETENTIONS_MIN]**, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant. À partir de ce seuil, les achats le font baisser de **[MONTANT_RENFORCE]** € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
 
 ### N66 — Trois niveaux de détention
-Si les détentions totales de [CIBLE PRINCIPALE] sont inférieures à **[DETENTIONS_MIN] actions**, les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €**. Entre **[DETENTIONS_MIN] et [DETENTIONS_MAX] actions inclusivement**, ces effets sont renforcés à **+[MONTANT_RENFORCE] €** et **-[MONTANT_RENFORCE] €**. Au-dessus de **[DETENTIONS_MAX] actions**, leur sens s'inverse : les achats nets entraînent **-[MONTANT_RENFORCE] €** et les ventes nettes **+[MONTANT_RENFORCE] €**. À l'équilibre, pas de variation.
+Sous le seuil de détention totale de **[DETENTIONS_MIN]**, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant. Entre **[DETENTIONS_MIN]** et **[DETENTIONS_MAX]** actions incluses, ces variations atteignent **[MONTANT_RENFORCE]** €. Au-dessus de **[DETENTIONS_MAX]**, leur sens s'inverse ; à l'équilibre, le cours reste stable.
 
 ### N67 — Le franchissement d'un seuil fait bouger le cours
-Si les détentions de [CIBLE PRINCIPALE] passent, après les ordres, de moins de **[DETENTIONS_MIN] actions** à au moins ce seuil, le cours gagne **+[MONTANT_RENFORCE] €**. Si elles passent d'au moins **[DETENTIONS_MIN] actions** à moins que ce seuil, il perd **-[MONTANT_RENFORCE] €**. Sans franchissement, les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €** ; à l'équilibre, pas de variation.
+Si les détentions totales franchissent le seuil **[DETENTIONS_MIN]** à la hausse après les ordres, le cours augmente de **[MONTANT_RENFORCE]** € ; si elles le franchissent à la baisse, il diminue d'autant. Sinon, les achats et ventes font varier le cours de **[MONTANT_BASE]** € dans leur sens ; à l'équilibre, il reste stable.
 
 ### N68 — L'inaction dépend du portefeuille collectif
-Quand les détentions totales de [CIBLE PRINCIPALE] sont inférieures à **[DETENTIONS_MIN] actions**, l'absence totale d'ordres entraîne **+[MONTANT_RENFORCE] €** ; les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €**. À partir de **[DETENTIONS_MIN] actions**, l'absence totale d'ordres entraîne **-[MONTANT_RENFORCE] €**, tandis que les achats nets entraînent **-[MONTANT_BASE] €** et les ventes nettes **+[MONTANT_BASE] €**. À l'équilibre avec des ordres des deux côtés, pas de variation.
+Sous le seuil de détention totale de **[DETENTIONS_MIN]**, l'absence d'ordres fait monter le cours de **[MONTANT_RENFORCE]** € ; sinon, il varie de **[MONTANT_BASE]** € dans le sens des ordres. À partir du seuil, l'absence d'ordres le fait baisser de **[MONTANT_RENFORCE]** € et les effets des ordres s'inversent ; à l'équilibre avec des ordres, il reste stable.
 
 ### N69 — Le cours réagit au changement des détentions
-Si les détentions totales de [CIBLE PRINCIPALE] augmentent pendant le tour et atteignent au moins **[DETENTIONS_MIN] actions**, le cours gagne **+[MONTANT_RENFORCE] €**. Si elles diminuent et passent sous ce seuil, il perd **-[MONTANT_RENFORCE] €**. Dans les autres cas, les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €** ; à l'équilibre, pas de variation.
+Si les détentions totales augmentent et atteignent au moins le seuil **[DETENTIONS_MIN]**, le cours monte de **[MONTANT_RENFORCE]** €. Si elles diminuent et passent sous ce seuil, il baisse d'autant. Sinon, les achats le font monter de **[MONTANT_BASE]** € et les ventes le font baisser d'autant ; à l'équilibre, il reste stable.
 
 ### N70 — La zone de détention change le sens du flux
-Tant que les détentions totales de [CIBLE PRINCIPALE] restent inférieures à **[DETENTIONS_MAX] actions**, les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €**. Dès qu'elles atteignent ou dépassent ce seuil, l'effet s'inverse : les achats nets entraînent **-[MONTANT_RENFORCE] €** et les ventes nettes **+[MONTANT_RENFORCE] €**. À l'équilibre, pas de variation.
+Sous le seuil de détention totale de **[DETENTIONS_MAX]**, les achats font monter le cours de **[MONTANT_BASE]** € et les ventes le font baisser d'autant. À partir de ce seuil, les achats le font baisser de **[MONTANT_RENFORCE]** € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
 
 ### N71 — Les ordres pèsent davantage quand les détentions sont faibles
-Lorsque les détentions totales de [CIBLE PRINCIPALE] sont inférieures à **[DETENTIONS_MIN] actions**, tout achat net entraîne **+[MONTANT_RENFORCE] €** et toute vente nette **-[MONTANT_RENFORCE] €**. À partir de ce seuil, les achats nets entraînent **+[MONTANT_BASE] €** et les ventes nettes **-[MONTANT_BASE] €**. À l'équilibre, pas de variation.
+Sous le seuil de détention totale de **[DETENTIONS_MIN]**, les achats font monter le cours de **[MONTANT_RENFORCE]** € et les ventes le font baisser d'autant. À partir de ce seuil, les variations sont de **[MONTANT_BASE]** € dans le même sens ; à l'équilibre, le cours reste stable.
 
 ## Scénarios de partie à quatre entreprises
 
@@ -282,7 +284,7 @@ Chaque scénario attribue une règle différente à **Alpha, Bêta, Gamma et Del
 |---|---|
 | Alpha | **N51 — Inversion de l'effet des ordres** |
 | Bêta | **N56 — La tendance de la cible A se retourne** ; cible A : **Alpha** |
-| Gamma | **N60 — La réaction passe des euros aux pourcentages selon le cours** |
+| Gamma | **N60 — La réaction passe des € aux % selon le cours** |
 | Delta | **N67 — Le franchissement d'un seuil de détention fait bouger le cours** |
 
 Ce scénario fait évoluer le comportement du marché pendant la partie : Alpha change de régime à `[TOUR_BASCULE]`, tandis que Bêta suit d'abord puis inverse sa réaction aux variations d'Alpha. Gamma rend les mouvements plus sensibles quand son cours franchit son seuil ; Delta réagit aux décisions collectives qui font passer ses détentions au-dessus ou au-dessous de `[DETENTIONS_MIN]`. Les joueurs doivent donc adapter leur stratégie au temps, aux autres entreprises, au cours et aux détentions.
@@ -330,10 +332,10 @@ Ces scénarios utilisent **Alpha, Bêta, Gamma, Delta, Epsilon, Zêta, Êta et T
 |---|---|
 | Alpha | **N51 — Inversion de l'effet des ordres** |
 | Bêta | **N56 — La tendance se retourne** ; cible A : **Alpha** |
-| Gamma | **N54 — Passage des euros aux pourcentages** |
+| Gamma | **N54 — Passage des € aux %** |
 | Delta | **N55 — Du volume aux détentions** ; cible A : **Epsilon** |
 | Epsilon | **N67 — Le franchissement d'un seuil fait bouger le cours** |
-| Zêta | **N60 — Des euros aux pourcentages selon le cours** |
+| Zêta | **N60 — Des € aux % selon le cours** |
 | Êta | **N64 — Le passage du seuil inverse l'influence d'une autre entreprise** ; cible A : **Alpha** |
 | Thêta | **N62 — Le seuil d'ordres dépend du cours** |
 

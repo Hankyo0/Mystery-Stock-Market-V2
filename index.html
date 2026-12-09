@@ -2102,6 +2102,7 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                 lastSells: makeStockObj(0),
                 activeSecrets: [],
                 secretSnapshots: {},
+                secretHistory: {},
                 players: playersObj
             };
 
@@ -2504,14 +2505,13 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
 
         function getActiveSecretForStock(stockId, data, turn) {
             var source = data || roomData;
-            if (!source) return null;
+            if (!source || source.status === 'ended') return null;
             var currentTurn = turn === undefined ? source.turn : turn;
             var activeSecrets = source.activeSecrets || [];
             var activeSecret = null;
             for (var i = 0; i < activeSecrets.length; i++) {
                 var secret = activeSecrets[i];
-                var hasStarted = currentTurn > secret.activatedTurn ||
-                    (source.status === 'ended' && currentTurn === secret.activatedTurn);
+                var hasStarted = currentTurn > secret.activatedTurn;
                 if (secret.stockId === stockId && hasStarted && currentTurn <= secret.expiresAfterTurn &&
                     (!activeSecret || secret.activatedTurn < activeSecret.activatedTurn)) {
                     activeSecret = secret;
@@ -2546,6 +2546,13 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
 
         function isSecretHistoryHidden(stockId, turnIdx, data) {
             var source = data || roomData;
+            if (!source || source.status === 'ended') return false;
+            var hiddenPeriods = source.secretHistory && source.secretHistory[stockId];
+            if (hiddenPeriods) {
+                for (var i = 0; i < hiddenPeriods.length; i++) {
+                    if (turnIdx >= hiddenPeriods[i].fromTurn && turnIdx <= hiddenPeriods[i].throughTurn) return true;
+                }
+            }
             var activeSecret = getActiveSecretForStock(stockId, source);
             if (!activeSecret) return false;
             var snapshot = getSecretSnapshot(stockId, source);
@@ -2555,16 +2562,18 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
             return turnIdx >= firstHiddenTurn;
         }
 
-        function inspectPoint(stockId, turnIdx) {
-            var snapshot = getActiveSecretSnapshot(stockId);
-            var history = snapshot ? snapshot.history : (roomData.history || new Array(roomData.prices));
-            var buyHist = snapshot ? snapshot.buyHistory : (roomData.buyHistory || new Array(makeStockObj(0)));
-            var sellHist = snapshot ? snapshot.sellHistory : (roomData.sellHistory || new Array(makeStockObj(0)));
-            var price = history[turnIdx][stockId];
+        function inspectPoint(stockId, turnIdx, isLivePoint) {
+            if (!isLivePoint && isSecretHistoryHidden(stockId, turnIdx)) return;
+            var history = roomData.history || new Array(roomData.prices);
+            var buyHist = roomData.buyHistory || new Array(makeStockObj(0));
+            var sellHist = roomData.sellHistory || new Array(makeStockObj(0));
+            var price = isLivePoint ? roomData.prices[stockId] : history[turnIdx][stockId];
             var tipEl = document.getElementById('tip-' + stockId);
             if (!tipEl) return;
 
-            if (turnIdx === 0) {
+            if (isLivePoint) {
+                tipEl.innerHTML = '<span><strong>T' + turnIdx + '</strong> • Cours actuel : <strong>' + price + ' €</strong></span>';
+            } else if (turnIdx === 0) {
                 tipEl.innerHTML = '<span><strong>Tour 0</strong> (Départ)</span><span>Cours : <strong>' + price + ' €</strong></span>';
             } else {
                 var prevPrice = history[turnIdx - 1][stockId];
@@ -2572,7 +2581,10 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                 var diffTxt = diff > 0 ? '+' + diff + '€' : diff + '€';
                 var bVol = (buyHist[turnIdx] && buyHist[turnIdx][stockId] !== undefined) ? buyHist[turnIdx][stockId] : 0;
                 var sVol = (sellHist[turnIdx] && sellHist[turnIdx][stockId] !== undefined) ? sellHist[turnIdx][stockId] : 0;
-                tipEl.innerHTML = '<span><strong>T' + turnIdx + '</strong> • <strong>' + price + '€</strong> (' + diffTxt + ')</span><span>Achats: <strong>' + bVol + '</strong> | Ventes: <strong>' + sVol + '</strong></span>';
+                var previousTurnHidden = isSecretHistoryHidden(stockId, turnIdx - 1);
+                tipEl.innerHTML = '<span><strong>T' + turnIdx + '</strong> • <strong>' + price + '€</strong>' +
+                    (previousTurnHidden ? '' : ' (' + diffTxt + ')') + '</span>' +
+                    '<span>Achats: <strong>' + bVol + '</strong> | Ventes: <strong>' + sVol + '</strong></span>';
             }
         }
         function renderIndividualCharts() {
@@ -2584,24 +2596,26 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
             for (var k = 0; k < activeStocks.length; k++) {
                 var st = activeStocks[k];
                 var activeSecret = getActiveSecretForStock(st.id);
-                var snapshot = activeSecret ? getSecretSnapshot(st.id) : null;
-                if (activeSecret && !snapshot) throw new Error('Missing frozen chart data for active secret: ' + st.id);
+                if (activeSecret) getActiveSecretSnapshot(st.id);
                 var secretActive = !!activeSecret;
-                var history = snapshot ? snapshot.history : liveHistory;
-                var buyHistory = snapshot ? snapshot.buyHistory : roomData.buyHistory;
-                var sellHistory = snapshot ? snapshot.sellHistory : roomData.sellHistory;
+                var history = liveHistory;
+                var buyHistory = roomData.buyHistory;
+                var sellHistory = roomData.sellHistory;
                 var lastAxisIndex = roomData.status === 'ended'
                     ? liveHistory.length - 1
                     : Math.min(liveHistory.length - 1, Math.max(0, (roomData.turn || 0) - 1));
-                var lastVisibleIndex = Math.min(history.length - 1, lastAxisIndex);
-                if (activeSecret) {
-                    var firstHiddenTurn = snapshot.activatedTurn !== undefined
-                        ? snapshot.activatedTurn
-                        : activeSecret.activatedTurn;
-                    lastVisibleIndex = Math.min(lastVisibleIndex, firstHiddenTurn - 1);
+                var points = [];
+                for (var h = 0; h <= lastAxisIndex; h++) {
+                    if (!isSecretHistoryHidden(st.id, h)) {
+                        points.push({ turn: h, value: history[h][st.id], live: false });
+                    }
                 }
-                var vals = new Array();
-                for (var h = 0; h <= lastVisibleIndex; h++) vals.push(history[h][st.id]);
+                var lastPointIsLive = false;
+                if (!secretActive && lastAxisIndex >= 0 && isSecretHistoryHidden(st.id, lastAxisIndex)) {
+                    points.push({ turn: lastAxisIndex, value: roomData.prices[st.id], live: true });
+                    lastPointIsLive = true;
+                }
+                var vals = points.map(function(point) { return point.value; });
 
                 var minVal = Math.max(0, Math.floor((Math.min.apply(null, vals) - 10) / 10) * 10);
                 var maxVal = Math.ceil((Math.max.apply(null, vals) + 10) / 10) * 10;
@@ -2627,28 +2641,51 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                 for (var t = 0; t <= lastAxisIndex; t++) {
                     svg += '<text x="' + getX(t) + '" y="' + (H - 4) + '" fill="#64748b" font-size="9" text-anchor="middle">T' + t + '</text>';
                 }
-                var pts = new Array();
-                for (var idx = 0; idx < vals.length; idx++) pts.push(getX(idx) + ',' + getY(vals[idx]));
-                svg += '<polyline fill="none" stroke="' + st.hex + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(' ') + '"/>';
-                for (var idx2 = 0; idx2 < vals.length; idx2++) {
-                    var cx = getX(idx2), cy = getY(vals[idx2]);
+                var segment = [];
+                for (var idx = 0; idx < points.length; idx++) {
+                    var point = points[idx];
+                    var coord = getX(point.turn) + ',' + getY(point.value);
+                    if (idx > 0 && point.turn !== points[idx - 1].turn + 1) {
+                        svg += '<polyline fill="none" stroke="' + st.hex + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + segment.join(' ') + '"/>';
+                        segment = [];
+                    }
+                    segment.push(coord);
+                }
+                if (segment.length) {
+                    svg += '<polyline fill="none" stroke="' + st.hex + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + segment.join(' ') + '"/>';
+                }
+                for (var idx2 = 0; idx2 < points.length; idx2++) {
+                    var chartPoint = points[idx2];
+                    var cx = getX(chartPoint.turn), cy = getY(chartPoint.value);
                     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + st.hex + '" stroke="#0f172a" stroke-width="1.5"/>';
-                    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="13" fill="transparent" class="pt-hit" onmouseover="inspectPoint(\'' + st.id + '\',' + idx2 + ')" onclick="inspectPoint(\'' + st.id + '\',' + idx2 + ')"/>';
+                    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="13" fill="transparent" class="pt-hit" onmouseover="inspectPoint(\'' + st.id + '\',' + chartPoint.turn + ',' + chartPoint.live + ')" onclick="inspectPoint(\'' + st.id + '\',' + chartPoint.turn + ',' + chartPoint.live + ')"/>';
                 }
                 svg += '</svg>';
 
                 var curPrice = roomData.prices[st.id];
                 var diff = roomData.prevDiffs[st.id];
                 var diffBadge = diff > 0 ? '<span class="up">+' + diff + '€</span>' : (diff < 0 ? '<span class="down">' + diff + '€</span>' : '<span style="color:#64748b;">0€</span>');
-                var lastIdx = vals.length - 1;
-                var lastPrice = vals[lastIdx];
-                var chartDiff = lastIdx > 0 ? vals[lastIdx] - vals[lastIdx - 1] : 0;
-                var lastB = (buyHistory && buyHistory[lastIdx]) ? buyHistory[lastIdx][st.id] : 0;
-                var lastS = (sellHistory && sellHistory[lastIdx]) ? sellHistory[lastIdx][st.id] : 0;
+                var lastPoint = points[points.length - 1];
+                var previousPoint = points.length > 1 ? points[points.length - 2] : null;
+                var lastPrice = lastPoint.value;
+                var chartDiff = previousPoint && lastPoint.turn === previousPoint.turn + 1
+                    ? lastPrice - previousPoint.value
+                    : 0;
+                var hasVisibleCurrentDiff = lastPoint.turn === lastAxisIndex &&
+                    !lastPointIsLive &&
+                    !isSecretHistoryHidden(st.id, lastPoint.turn - 1);
                 if (secretActive) diffBadge = '<span>???</span>';
-                var defaultTip = lastIdx === 0 
+                else if (!hasVisibleCurrentDiff) diffBadge = '<span>—</span>';
+                var lastB = (buyHistory && buyHistory[lastPoint.turn]) ? buyHistory[lastPoint.turn][st.id] : 0;
+                var lastS = (sellHistory && sellHistory[lastPoint.turn]) ? sellHistory[lastPoint.turn][st.id] : 0;
+                var defaultTip = lastPoint.live
+                    ? '<span><strong>T' + lastPoint.turn + '</strong> • Cours actuel : <strong>' + lastPrice + ' €</strong></span>'
+                    : lastPoint.turn === 0
                     ? '<span><strong>Tour 0</strong> (Départ)</span><span>Cours : <strong>' + lastPrice + ' €</strong></span>'
-                    : '<span><strong>T' + lastIdx + '</strong> • <strong>' + lastPrice + '€</strong> (' + (chartDiff > 0 ? '+' + chartDiff : chartDiff) + '€)</span><span>Achats: <strong>' + lastB + '</strong> | Ventes: <strong>' + lastS + '</strong></span>';
+                    : '<span><strong>T' + lastPoint.turn + '</strong> • <strong>' + lastPrice + '€</strong>' +
+                        (lastPoint.turn > 0 && !isSecretHistoryHidden(st.id, lastPoint.turn - 1)
+                            ? ' (' + (chartDiff > 0 ? '+' + chartDiff : chartDiff) + '€)'
+                            : '') + '</span><span>Achats: <strong>' + lastB + '</strong> | Ventes: <strong>' + lastS + '</strong></span>';
 
                 html += '<div class="mini-chart-card">' +
                     '<div class="mini-chart-header"><span class="' + st.cls + '">' + st.name + ' <span style="font-size:11px; color:#64748b; font-weight:400;">(' + st.sector + ')</span></span><span><strong>' + (secretActive ? '???' : curPrice + '€') + '</strong> ' + diffBadge + '</span></div>' +
@@ -3138,6 +3175,12 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                 return secret.expiresAfterTurn > closingTurn;
             });
             var nextSecretSnapshots = Object.assign({}, data.secretSnapshots || {});
+            var nextSecretHistory = Object.assign({}, data.secretHistory || {});
+            Object.keys(nextSecretHistory).forEach(function(stockId) {
+                nextSecretHistory[stockId] = nextSecretHistory[stockId].map(function(period) {
+                    return Object.assign({}, period);
+                });
+            });
             for (var secretPlayerId in players) {
                 var secretPlayer = players[secretPlayerId];
                 var secretStockId = secretPlayer.secretStock;
@@ -3156,6 +3199,22 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                         sellHistory: (data.sellHistory || new Array(makeStockObj(0))).map(function(row) { return Object.assign({}, row); })
                     };
                 }
+                var hiddenPeriods = nextSecretHistory[secretStockId] || [];
+                var newHiddenPeriod = {
+                    fromTurn: closingTurn,
+                    throughTurn: closingTurn + 2
+                };
+                var overlappingPeriod = hiddenPeriods.find(function(period) {
+                    return period.fromTurn <= newHiddenPeriod.throughTurn + 1 &&
+                        period.throughTurn >= newHiddenPeriod.fromTurn - 1;
+                });
+                if (overlappingPeriod) {
+                    overlappingPeriod.fromTurn = Math.min(overlappingPeriod.fromTurn, newHiddenPeriod.fromTurn);
+                    overlappingPeriod.throughTurn = Math.max(overlappingPeriod.throughTurn, newHiddenPeriod.throughTurn);
+                } else {
+                    hiddenPeriods.push(newHiddenPeriod);
+                }
+                nextSecretHistory[secretStockId] = hiddenPeriods;
                 nextSecrets.push({
                     stockId: secretStockId,
                     activatedTurn: closingTurn,
@@ -3170,6 +3229,7 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
             });
             updates['activeSecrets'] = nextSecrets;
             updates['secretSnapshots'] = nextSecretSnapshots;
+            updates['secretHistory'] = nextSecretHistory;
 
             var currentHistory = data.history || new Array(data.prices);
             currentHistory.push(nextPrices);
@@ -3204,7 +3264,8 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                     sellHistory: currentSellHist,
                     players: updatedPlayers,
                     activeSecrets: nextSecrets,
-                    secretSnapshots: nextSecretSnapshots
+                    secretSnapshots: nextSecretSnapshots,
+                    secretHistory: nextSecretHistory
                 });
 
                 for (var bpid in updatedPlayers) {
