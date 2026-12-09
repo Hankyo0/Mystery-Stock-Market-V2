@@ -210,22 +210,11 @@
 
             <label for="scenario-select">Scénario</label>
             <select id="scenario-select">
-                <option value="random" selected>Aléatoire</option>
-                <optgroup label="4 entreprises">
-                    <option value="four-last-turn">Le dernier virage</option>
-                    <option value="four-summit-vertigo">L'ivresse des sommets</option>
-                    <option value="four-silent-crowds">Le silence des foules</option>
-                    <option value="four-hidden-threads">Les fils invisibles</option>
-                </optgroup>
-                <optgroup label="8 entreprises">
-                    <option value="eight-market-clock">L'horloge des marchés</option>
-                    <option value="eight-siren-song">Le chant des sirènes</option>
-                    <option value="eight-silent-assembly">L'assemblée muette</option>
-                    <option value="eight-oracle-network">Le réseau des augures</option>
-                </optgroup>
+                <option value="random" disabled>Aléatoire</option>
+                <option value="devils-game" selected>Devil's Game</option>
             </select>
             <div style="font-size:11px; color:#94a3b8; margin:-6px 0 12px;">
-                Les scénarios à 8 entreprises nécessitent 8 participants, bots compris.
+                Devil's Game utilise 7 entreprises et peut se jouer avec n'importe quel nombre de joueurs.
             </div>
 
             <label>Nombre de Bots (IA)</label>
@@ -310,7 +299,7 @@
         <div id="host-controls" class="hidden">
             <button class="btn-amber" onclick="startGame()">Lancer la partie !</button>
             <button id="end-lobby-btn" class="btn-red hidden" onclick="endGameEarly()" style="margin-top:8px;">Clôturer la partie</button>
-            <p style="font-size:11px; color:#94a3b8; text-align:center; margin-top:6px;">En mode aléatoire, le nombre d'entreprises s'ajuste au nombre de participants ; un scénario conserve son nombre d'entreprises prévu.</p>
+            <p style="font-size:11px; color:#94a3b8; text-align:center; margin-top:6px;">Devil's Game conserve ses 7 entreprises, quel que soit le nombre de participants.</p>
         </div>
         <div id="guest-wait" class="hidden" style="text-align:center; color:#94a3b8; font-size:14px;">
             En attente que l'hôte lance la partie...
@@ -514,77 +503,13 @@
             return ALL_STOCKS.slice(0, count);
         }
         var RULES_RAW = `
-N01||Si une majorité stricte des entreprises actives a progressé au tour précédent, le cours augmente de {TAUX_HAUSSE} %. Si une majorité stricte des entreprises actives a baissé, il diminue de {TAUX_BAISSE} % ; sinon, il reste stable.
-N02||Si l'indice du marché était positif au tour précédent, le cours augmente de {TAUX_HAUSSE} % ; sinon, il diminue de {TAUX_BAISSE} %.
-N03||Si les entreprises en hausse étaient au moins aussi nombreuses que celles en baisse au tour précédent, le cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N04||Si le nombre d'entreprises en hausse dépasse celui des entreprises en baisse d'au moins {ECART_MIN_ENTREPRISES}, le cours augmente de {MONTANT_HAUSSE} €. Si l'écart inverse atteint ce seuil, il diminue de {MONTANT_BAISSE} € ; sinon, il reste stable.
-N05||Si la variation moyenne du marché au tour précédent dépasse {SEUIL_MARCHE_HAUT} % à la hausse, le cours augmente de {TAUX_HAUSSE} % ; si elle baisse de plus de {SEUIL_MARCHE_BAS} %, il diminue de {TAUX_BAISSE} % ; sinon, il reste stable.
-N06||Si les achats totaux du marché dépassent les ventes, le cours augmente de {TAUX_HAUSSE} %. Si les ventes dépassent les achats, il diminue de {TAUX_BAISSE} % ; à égalité, il reste stable.
-N07||Si l'indice du marché dépasse sa moyenne des {NB_TOURS} derniers tours, le cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N08|A|Si le cours de [CIBLE A] a progressé au tour précédent, celui de l'entreprise augmente de {TAUX_HAUSSE} % ; sinon, il diminue de {TAUX_BAISSE} %.
-N09|A|Si les achats de l'entreprise dépassent ceux de [CIBLE A], son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N10|A|Si les ventes de l'entreprise sont inférieures à celles de [CIBLE A], son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N11|A|Si sa variation en pourcentage au tour précédent dépasse celle de [CIBLE A], son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N12|A|Si son cours dépasse celui de [CIBLE A] d'au moins {SEUIL_ECART_COURS} %, il augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N13|A,B|Si [CIBLE A] a baissé et [CIBLE B] a progressé au tour précédent, le cours augmente de {TAUX_HAUSSE} % ; sinon, il diminue de {TAUX_BAISSE} %.
-N14|A,B|Si la moyenne des variations de [CIBLE A] et [CIBLE B] était positive au tour précédent, le cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N15||Si les achats de l'entreprise dépassent ses ventes pendant le tour, son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N16||Si personne n'achète d'actions de l'entreprise pendant le tour, son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N17||Si au moins {SEUIL_VENTES} actions de l'entreprise sont vendues pendant le tour, son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N18||Pour chaque action achetée au-delà des ventes, le cours augmente de {MONTANT_PAR_ACTION} € ; pour chaque action vendue au-delà des achats, il baisse d'autant. À l'équilibre, il reste stable.
-N19||Si les achats et ventes d'actions de l'entreprise totalisent au moins {SEUIL_VOLUME} actions pendant le tour, son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N20||Si les achats de l'entreprise dépassent la moyenne des achats par entreprise active d'au moins {ECART_MIN_ACTIONS}, son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N21||Si les achats de l'entreprise atteignent au moins le seuil de {SEUIL_ACHATS_MIN} et que les achats totaux du marché atteignent au moins {MULTIPLICATEUR} fois les ventes totales, son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N22||Si aucun ordre n'est passé sur l'action pendant le tour, son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N23||Chaque action ajoutée aux détentions totales de l'entreprise pendant le tour fait baisser son cours de {MONTANT_PAR_ACTION} € ; chaque action retirée le fait monter d'autant. Sans variation, le cours reste stable.
-N24||Si les joueurs détiennent au total entre {DETENTIONS_MIN} et {DETENTIONS_MAX} actions après leurs ordres, bornes incluses, le cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N25||Si les détentions nettes totales augmentent d'au moins {SEUIL_VARIATION_DETENTIONS} actions, le cours baisse de {MONTANT_PAR_ACTION} € par action ajoutée. Si elles diminuent d'au moins {SEUIL_VARIATION_DETENTIONS} actions, il augmente du même montant par action retirée. Sinon, il baisse de {MONTANT_BAISSE} €.
-N26||Si les détentions nettes totales sont sous le seuil de {SEUIL_DETENTIONS_BASSES}, le cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N27||Si la somme des positions nettes de tous les joueurs sur cette action atteint exactement {SEUIL_POSITION_NETTE} après les ordres, le cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N28||Si les détentions nettes totales diminuent pendant le tour, le cours augmente de {MONTANT_PAR_ACTION} € par action retirée ; sinon, il diminue de {MONTANT_BAISSE} €.
-N29||Si les détentions totales sont entre {DETENTIONS_MIN} et {DETENTIONS_MAX} actions après les ordres, bornes incluses, et ont augmenté pendant le tour, le cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N30||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Si le cours a augmenté à chacun des {NB_TOURS} tours précédents, la variation passe à {MONTANT_RENFORCE} € dans le sens des ordres. À égalité, le cours reste stable.
-N31||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Après une baisse au tour précédent, la variation passe à {MONTANT_RENFORCE} € dans le sens des ordres. À égalité, le cours reste stable.
-N32||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Après une hausse d'au moins {SEUIL_HAUSSE} % au tour précédent, la variation passe à {MONTANT_RENFORCE} €. À égalité, le cours reste stable.
-N33||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Après une baisse d'au moins {SEUIL_BAISSE} € au tour précédent, la variation passe à {MONTANT_RENFORCE} €. À égalité, le cours reste stable.
-N34||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Si le cours a augmenté à chacun des {NB_TOURS} tours précédents ou baissé à chacun d'eux, la variation passe à {MONTANT_RENFORCE} €. À égalité, le cours reste stable.
-N35||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Si la hausse ou la baisse précédente dépasse {SEUIL_AMPLITUDE} %, la variation passe à {MONTANT_RENFORCE} €. À égalité, le cours reste stable.
-N36||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Si le cours a baissé au tour d'avant puis rebondi au tour précédent, la variation passe à {MONTANT_RENFORCE} €. À égalité, le cours reste stable.
-N37||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Sous {SEUIL_COURS_BAS} €, la variation passe à {MONTANT_RENFORCE} €. À égalité, le cours reste stable.
-N38||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Au-dessus de {SEUIL_COURS_HAUT} €, la variation passe à {MONTANT_RENFORCE} €. À égalité, le cours reste stable.
-N39||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Entre {COURS_MIN} et {COURS_MAX} €, limites comprises, la variation passe à {MONTANT_RENFORCE} €. À égalité, le cours reste stable.
-N40||Si son cours est inférieur à la moyenne des cours du marché, il augmente de {TAUX_HAUSSE} % ; sinon, il diminue de {TAUX_BAISSE} %.
-N41|A|Si son cours actuel dépasse celui de [CIBLE A] d'au moins {SEUIL_ECART_COURS} %, il diminue de {MONTANT_BAISSE} € ; sinon, il augmente de {MONTANT_HAUSSE} €.
-N42||Si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. Si le cours a franchi {SEUIL_FRANCHISSEMENT} € à la hausse au tour précédent, la variation passe à {MONTANT_RENFORCE} €. À égalité, le cours reste stable.
-N43||Si son cours actuel est le plus bas du marché, il augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N44||Si aucune action de l'entreprise n'est achetée pendant le tour et que la majorité du marché a progressé au tour précédent, son cours augmente de {TAUX_HAUSSE} % ; sinon, il diminue de {TAUX_BAISSE} %.
-N45|A|Si les achats de l'entreprise dépassent ceux de [CIBLE A] et que cette dernière a baissé au tour précédent, son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N46||Si aucune action n'est vendue et que les détentions totales sont entre {DETENTIONS_MIN} et {DETENTIONS_MAX} actions incluses, le cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N47|A|Si les achats de [CIBLE A] dépassent ceux de l'entreprise et que le cours de l'entreprise a baissé au tour précédent, il augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N48|A|Si [CIBLE A] a baissé au tour précédent et que personne n'a vendu d'actions de [CIBLE PRINCIPALE] pendant le tour, le cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N49||Si la majorité des entreprises du marché a baissé au tour précédent et que les achats de l'entreprise dépassent ses ventes, son cours augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N50||Si ses détentions totales diminuent pendant le tour et que son cours a progressé au tour précédent, il augmente de {MONTANT_HAUSSE} € ; sinon, il diminue de {MONTANT_BAISSE} €.
-N51||Avant le tour {TOUR_BASCULE}, si les achats dépassent les ventes, le cours augmente de {MONTANT_BASE} € ; si les ventes les dépassent, il baisse d'autant. À partir de ce tour, les achats le font baisser de {MONTANT_RENFORCE} € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
-N52||Avant le tour {TOUR_BASCULE}, un écart d'au moins {SEUIL_ORDRES_NETS} actions entre achats et ventes fait varier le cours de {MONTANT_BASE} € dans le sens des ordres. À partir de ce tour, le seuil d'écart passe à {SEUIL_ACHATS_MIN} et la variation atteint {MONTANT_RENFORCE} €. Sous le seuil applicable, le cours reste stable.
-N53||Avant le tour {TOUR_BASCULE}, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant ; à l'équilibre, il reste stable. À partir de ce tour, ces effets se poursuivent, mais l'absence totale d'ordres fait baisser le cours de {MONTANT_RENFORCE} €.
-N54||Avant le tour {TOUR_BASCULE}, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant. À partir de ce tour, les achats font monter le cours de {TAUX_HAUSSE} % de sa valeur actuelle et les ventes le font baisser de {TAUX_BAISSE} % de cette valeur ; à l'équilibre, il reste stable.
-N55|A|Avant le tour {TOUR_BASCULE}, le cours varie de {MONTANT_BASE} € dans le sens des ordres de [CIBLE A] ; à l'équilibre, il reste stable. Ensuite, si les joueurs détiennent entre {DETENTIONS_MIN} et {DETENTIONS_MAX} actions de l'entreprise après les ordres, limites comprises, le cours augmente de {MONTANT_RENFORCE} € ; sinon, il baisse de {MONTANT_BASE} €.
-N56|A|Avant le tour {TOUR_BASCULE}, si [CIBLE A] a progressé au tour précédent, le cours augmente de {MONTANT_BASE} € ; si elle a baissé, il diminue d'autant. À partir de ce tour, une hausse de [CIBLE A] fait baisser le cours de {MONTANT_RENFORCE} € et une baisse le fait monter d'autant. Si [CIBLE A] n'a pas varié, le cours reste stable.
-N57||Avant le tour {TOUR_BASCULE}, le cours varie de {MONTANT_BASE} € dans le sens des ordres ; à l'équilibre, il reste stable. Ensuite, si une majorité stricte des entreprises actives reçoit plus d'achats que de ventes, le cours monte de {MONTANT_RENFORCE} € ; si elle reçoit plus de ventes que d'achats, il baisse d'autant. Sans majorité, il reste stable.
-N58||Sous {SEUIL_COURS_BAS} €, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant. À partir de ce seuil, les achats le font baisser de {MONTANT_RENFORCE} € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
-N59||Sous {SEUIL_COURS_BAS} €, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant. À partir de ce seuil, ils gardent le même sens, mais la variation atteint {MONTANT_RENFORCE} € ; à l'équilibre, le cours reste stable.
-N60||Sous {SEUIL_COURS_BAS} €, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant. À partir de ce seuil, les achats font monter le cours de {TAUX_HAUSSE} % de sa valeur actuelle et les ventes le font baisser de {TAUX_BAISSE} % de cette valeur ; à l'équilibre, il reste stable.
-N61||Entre {COURS_MIN} et {COURS_MAX} € inclus, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant. Hors de cette plage, les achats le font baisser de {MONTANT_RENFORCE} € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
-N62||Sous {SEUIL_COURS_BAS} €, tout déséquilibre net entre achats et ventes fait varier le cours de {MONTANT_BASE} € dans le sens des ordres. À partir de ce seuil, l'écart doit atteindre {SEUIL_ORDRES_NETS} actions pour produire une variation de {MONTANT_RENFORCE} € dans ce sens ; sinon, le cours reste stable.
-N63||Sous {SEUIL_COURS_BAS} €, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant ; sans ordre, il monte de {MONTANT_RENFORCE} €. À partir du seuil, achats et ventes inversent leur effet, avec des variations de {MONTANT_RENFORCE} € ; sans ordre, le cours baisse d'autant. À l'équilibre avec des ordres, il reste stable.
-N64|A|Sous {SEUIL_COURS_BAS} €, si les achats de [CIBLE A] dépassent ses ventes, le cours de [CIBLE PRINCIPALE] augmente de {MONTANT_BASE} € ; si ses ventes les dépassent, il baisse d'autant. À partir de ce seuil, ses achats le font baisser de {MONTANT_RENFORCE} € et ses ventes le font monter d'autant ; à l'équilibre sur [CIBLE A], le cours reste stable.
-N65||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant. À partir de ce seuil, les achats le font baisser de {MONTANT_RENFORCE} € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
-N66||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant. Entre {DETENTIONS_MIN} et {DETENTIONS_MAX} actions incluses, ces variations atteignent {MONTANT_RENFORCE} €. Au-dessus de {DETENTIONS_MAX}, leur sens s'inverse ; à l'équilibre, le cours reste stable.
-N67||Si les détentions totales franchissent le seuil {DETENTIONS_MIN} à la hausse après les ordres, le cours augmente de {MONTANT_RENFORCE} € ; si elles le franchissent à la baisse, il diminue d'autant. Sinon, les achats et ventes font varier le cours de {MONTANT_BASE} € dans leur sens ; à l'équilibre, il reste stable.
-N68||Sous le seuil de détention totale de {DETENTIONS_MIN}, l'absence d'ordres fait monter le cours de {MONTANT_RENFORCE} € ; sinon, il varie de {MONTANT_BASE} € dans le sens des ordres. À partir du seuil, l'absence d'ordres le fait baisser de {MONTANT_RENFORCE} € et les effets des ordres s'inversent ; à l'équilibre avec des ordres, il reste stable.
-N69||Si les détentions totales augmentent et atteignent au moins le seuil {DETENTIONS_MIN}, le cours monte de {MONTANT_RENFORCE} €. Si elles diminuent et passent sous ce seuil, il baisse d'autant. Sinon, les achats le font monter de {MONTANT_BASE} € et les ventes le font baisser d'autant ; à l'équilibre, il reste stable.
-N70||Sous le seuil de détention totale de {DETENTIONS_MAX}, les achats font monter le cours de {MONTANT_BASE} € et les ventes le font baisser d'autant. À partir de ce seuil, les achats le font baisser de {MONTANT_RENFORCE} € et les ventes le font monter d'autant ; à l'équilibre, il reste stable.
-N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font monter le cours de {MONTANT_RENFORCE} € et les ventes le font baisser d'autant. À partir de ce seuil, les variations sont de {MONTANT_BASE} € dans le même sens ; à l'équilibre, le cours reste stable.
+DG01||Si au moins 4 cours ont augmenté au tour précédent, le cours d'Alpha augmente de 20 % au prochain tour. Si au moins 4 cours ont baissé au tour précédent, il diminue de 10 % au prochain tour ; sinon, il reste stable.
+DG02||Si le cours de Gamma a augmenté au tour précédent, le cours de Bêta augmente de 10 % au prochain tour ; sinon, il diminue de 10 %.
+DG03||Si les détentions totales de Gamma augmentent de x actions, son cours baisse de 5x €. Si elles diminuent de x actions, il augmente de 5x €. Sans variation des détentions, le cours reste stable.
+DG04||Si les achats totaux du marché dépassent les ventes totales, le cours de Delta augmente de 15 % au prochain tour. Si les ventes les dépassent, il baisse de 15 % ; à égalité, il reste stable.
+DG05||Si Êta est sous secret, son cours augmente de 13 % au prochain tour ; sinon, il baisse de 10 €.
+DG06||Si le volume des ventes de Zêta dépasse celui de Delta, le cours de Zêta augmente de 20 € au prochain tour ; sinon, il baisse de 10 €.
+DG07||Si les détentions totales d'Êta après les ordres sont comprises entre 10 et 30 actions, bornes incluses, son cours augmente de 15 € au prochain tour ; sinon, il baisse de 10 €.
 `;
         var RULE_TEMPLATES = RULES_RAW.trim().split('\n').map(function(line) {
     line = line.trim();
@@ -600,115 +525,18 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
         });
         var SCENARIO_PRESETS = [
             {
-                id: 'four-last-turn',
-                title: 'Le dernier virage',
-                stockCount: 4,
+                id: 'devils-game',
+                title: "Devil's Game",
+                stockCount: 7,
                 minParticipants: 1,
                 rules: {
-                    alpha: { id: 'N51' },
-                    beta: { id: 'N56', targets: { A: 'alpha' } },
-                    gamma: { id: 'N60' },
-                    delta: { id: 'N67' }
-                }
-            },
-            {
-                id: 'four-summit-vertigo',
-                title: "L'ivresse des sommets",
-                stockCount: 4,
-                minParticipants: 1,
-                rules: {
-                    alpha: { id: 'N59' },
-                    beta: { id: 'N61' },
-                    gamma: { id: 'N64', targets: { A: 'alpha' } },
-                    delta: { id: 'N70' }
-                }
-            },
-            {
-                id: 'four-silent-crowds',
-                title: 'Le silence des foules',
-                stockCount: 4,
-                minParticipants: 1,
-                rules: {
-                    alpha: { id: 'N62' },
-                    beta: { id: 'N63' },
-                    gamma: { id: 'N68' },
-                    delta: { id: 'N69' }
-                }
-            },
-            {
-                id: 'four-hidden-threads',
-                title: 'Les fils invisibles',
-                stockCount: 4,
-                minParticipants: 1,
-                rules: {
-                    alpha: { id: 'N14', targets: { A: 'beta', B: 'gamma' } },
-                    beta: { id: 'N21' },
-                    gamma: { id: 'N30' },
-                    delta: { id: 'N49' }
-                }
-            },
-            {
-                id: 'eight-market-clock',
-                title: "L'horloge des marchés",
-                stockCount: 8,
-                minParticipants: 8,
-                rules: {
-                    alpha: { id: 'N51' },
-                    beta: { id: 'N56', targets: { A: 'alpha' } },
-                    gamma: { id: 'N54' },
-                    delta: { id: 'N55', targets: { A: 'epsilon' } },
-                    epsilon: { id: 'N67' },
-                    zeta: { id: 'N60' },
-                    eta: { id: 'N64', targets: { A: 'alpha' } },
-                    theta: { id: 'N62' }
-                }
-            },
-            {
-                id: 'eight-siren-song',
-                title: 'Le chant des sirènes',
-                stockCount: 8,
-                minParticipants: 8,
-                rules: {
-                    alpha: { id: 'N59' },
-                    beta: { id: 'N61' },
-                    gamma: { id: 'N58' },
-                    delta: { id: 'N64', targets: { A: 'alpha' } },
-                    epsilon: { id: 'N66' },
-                    zeta: { id: 'N70' },
-                    eta: { id: 'N42' },
-                    theta: { id: 'N43' }
-                }
-            },
-            {
-                id: 'eight-silent-assembly',
-                title: "L'assemblée muette",
-                stockCount: 8,
-                minParticipants: 8,
-                rules: {
-                    alpha: { id: 'N62' },
-                    beta: { id: 'N63' },
-                    gamma: { id: 'N68' },
-                    delta: { id: 'N69' },
-                    epsilon: { id: 'N21' },
-                    zeta: { id: 'N20' },
-                    eta: { id: 'N57' },
-                    theta: { id: 'N49' }
-                }
-            },
-            {
-                id: 'eight-oracle-network',
-                title: 'Le réseau des augures',
-                stockCount: 8,
-                minParticipants: 8,
-                rules: {
-                    alpha: { id: 'N14', targets: { A: 'beta', B: 'gamma' } },
-                    beta: { id: 'N30' },
-                    gamma: { id: 'N32' },
-                    delta: { id: 'N49' },
-                    epsilon: { id: 'N08', targets: { A: 'alpha' } },
-                    zeta: { id: 'N47', targets: { A: 'eta' } },
-                    eta: { id: 'N55', targets: { A: 'theta' } },
-                    theta: { id: 'N43' }
+                    alpha: { id: 'DG01' },
+                    beta: { id: 'DG02' },
+                    gamma: { id: 'DG03' },
+                    delta: { id: 'DG04' },
+                    epsilon: { id: 'DG05' },
+                    zeta: { id: 'DG06' },
+                    eta: { id: 'DG07' }
                 }
             }
         ];
@@ -716,87 +544,11 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
         function getScenarioPreset(scenarioId) {
             return SCENARIO_PRESETS.find(function(scenario) { return scenario.id === scenarioId; }) || null;
         }
-        var RULESET_VERSION = 4;
-
-        function randomRuleInteger(min, max) {
-            return min + Math.floor(Math.random() * (max - min + 1));
-        }
-
-        function randomRuleStep(min, max, step) {
-            return min + Math.floor(Math.random() * ((max - min) / step + 1)) * step;
-        }
-
-        function randomRuleChoice(values) {
-            return values[Math.floor(Math.random() * values.length)];
-        }
+        var RULESET_VERSION = 5;
 
         function generateRuleParams(rule, allowShort, maxTurns, participantCount, startCash, stockCount) {
-            var detMin;
-            var detMax;
-            var adaptiveHoldingRules = ['N65', 'N66', 'N67', 'N68', 'N69', 'N70', 'N71'];
-            if (adaptiveHoldingRules.indexOf(rule.id) !== -1) {
-                var participants = participantCount || 1;
-                var initialCash = startCash || 1000;
-                var activeStockCount = stockCount || 4;
-                var referenceHoldings = Math.max(1, Math.floor(participants * initialCash / (100 * activeStockCount)));
-                detMin = randomRuleInteger(Math.max(1, Math.ceil(referenceHoldings / 2)), referenceHoldings);
-                var maxLowerBound = Math.max(detMin + 1, Math.ceil(1.25 * referenceHoldings));
-                var maxUpperBound = Math.max(maxLowerBound, Math.floor(1.75 * referenceHoldings));
-                detMax = rule.id === 'N71' ? maxLowerBound : randomRuleInteger(maxLowerBound, maxUpperBound);
-            } else {
-                var detMinBounds = rule.id === 'N29' ? [2, 4] : [5, 8];
-                var detMaxBounds = rule.id === 'N29' ? [8, 14] : [12, 18];
-                detMin = randomRuleInteger(detMinBounds[0], detMinBounds[1]);
-                detMax = randomRuleInteger(detMaxBounds[0], detMaxBounds[1]);
-                while (detMax < detMin + 5) detMax = randomRuleInteger(detMaxBounds[0], detMaxBounds[1]);
-            }
-
-            var totalTurns = maxTurns || 24;
-            var minTransitionTurn = Math.max(3, Math.ceil(totalTurns * 0.25));
-            var maxTransitionTurn = Math.min(totalTurns - 2, Math.floor(totalTurns * 0.6));
-            if (maxTransitionTurn < minTransitionTurn) throw new Error('Invalid game length for timed rule parameters');
-
-            var courseMin = randomRuleStep(100, 200, 10);
-            var courseMax = randomRuleStep(200, 400, 10);
-            while (courseMax < courseMin + 10) courseMax = randomRuleStep(200, 400, 10);
-
-            var baseAmount = randomRuleStep(10, 20, 10);
-            var reinforcedAmounts = baseAmount === 10 ? [20, 30] : [30];
-
-            return {
-                MONTANT_HAUSSE: randomRuleStep(10, 20, 10),
-                MONTANT_BAISSE: randomRuleStep(10, 20, 10),
-                MONTANT_PAR_ACTION: randomRuleStep(10, 20, 10),
-                TAUX_HAUSSE: randomRuleInteger(6, 20),
-                TAUX_BAISSE: randomRuleInteger(6, 20),
-                TOUR_BASCULE: randomRuleInteger(minTransitionTurn, maxTransitionTurn),
-                MONTANT_BASE: baseAmount,
-                MONTANT_RENFORCE: randomRuleChoice(reinforcedAmounts),
-                NB_TOURS: randomRuleInteger(2, 3),
-                SEUIL_HAUSSE: randomRuleInteger(8, 12),
-                SEUIL_BAISSE: randomRuleStep(10, 20, 10),
-                SEUIL_AMPLITUDE: randomRuleInteger(10, 20),
-                SEUIL_MARCHE_HAUT: randomRuleInteger(1, 3),
-                SEUIL_MARCHE_BAS: randomRuleInteger(1, 3),
-                ECART_MIN_ENTREPRISES: randomRuleInteger(1, 2),
-                ECART_MIN_ACTIONS: randomRuleInteger(1, 3),
-                SEUIL_VENTES: randomRuleInteger(2, 4),
-                SEUIL_VOLUME: randomRuleInteger(3, 7),
-                SEUIL_ORDRES_NETS: randomRuleInteger(4, 7),
-                SEUIL_ACHATS_MIN: randomRuleInteger(1, 3),
-                MULTIPLICATEUR: randomRuleChoice([1.5, 2, 2.5]),
-                SEUIL_ECART_COURS: randomRuleInteger(5, 20),
-                SEUIL_VARIATION_DETENTIONS: randomRuleInteger(3, 5),
-                DETENTIONS_MIN: detMin,
-                DETENTIONS_MAX: detMax,
-                SEUIL_DETENTIONS_BASSES: randomRuleInteger(1, 2),
-                SEUIL_POSITION_NETTE: randomRuleInteger(allowShort ? -2 : 0, 2),
-                SEUIL_COURS_BAS: randomRuleStep(150, 250, 10),
-                SEUIL_COURS_HAUT: randomRuleStep(400, 600, 10),
-                COURS_MIN: courseMin,
-                COURS_MAX: courseMax,
-                SEUIL_FRANCHISSEMENT: randomRuleStep(200, 400, 10)
-            };
+            if (!rule) throw new Error('Cannot generate parameters for a missing rule');
+            return {};
         }
 
 
@@ -880,34 +632,6 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                 assignments = nextAssignments;
             }
             return assignments;
-        }
-
-        function generateRandomRuleSet(stockCount, allowShort, maxTurns, participantCount, startCash) {
-            var indices = [];
-            for (var i = 0; i < RULE_TEMPLATES.length; i++) indices.push(i);
-            for (var j = indices.length - 1; j > 0; j--) {
-                var r = Math.floor(Math.random() * (j + 1));
-                var tmp = indices[j];
-                indices[j] = indices[r];
-                indices[r] = tmp;
-            }
-            var ruleSet = {};
-            var ruleTargets = {};
-            var ruleParams = {};
-            var activeStocks = ALL_STOCKS.slice(0, stockCount);
-            for (var k = 0; k < stockCount; k++) {
-                var sid = activeStocks[k].id;
-                var rIdx = indices[k];
-                var rule = RULE_TEMPLATES[rIdx];
-                ruleSet[sid] = rIdx;
-                ruleParams[sid] = generateRuleParams(rule, allowShort, maxTurns, participantCount, startCash, stockCount);
-                var possibleTargets = enumerateRuleTargetIds(rule, sid, activeStocks);
-                if (!possibleTargets.length) {
-                    throw new Error('No valid target assignment for rule ' + rule.id);
-                }
-                ruleTargets[sid] = possibleTargets[Math.floor(Math.random() * possibleTargets.length)];
-            }
-            return { ruleSet: ruleSet, ruleTargets: ruleTargets, ruleParams: ruleParams };
         }
 
         function generateScenarioRuleSet(scenario, allowShort, maxTurns, participantCount, startCash) {
@@ -1169,420 +893,58 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
         function evaluateRule(rule, context) {
             if (!rule) throw new Error('Cannot evaluate a missing rule');
             var sid = context.sid;
-            var prices = context.prices;
+            var price = context.prices[sid];
             var previousDiffs = context.previousDiffs || makeStockObj(0);
             var buys = context.buys || makeStockObj(0);
             var sells = context.sells || makeStockObj(0);
             var activeStocks = context.activeStocks;
-            var targets = context.targets || {};
-            var params = context.params;
             var holdingsBefore = context.holdingsBefore || makeStockObj(0);
             var holdingsAfter = context.holdingsAfter || holdingsBefore;
-            var recentChanges = context.recentChanges || {};
-            var marketIndexHistory = context.marketIndexHistory || [];
-            var price = prices[sid];
-            var change = previousDiffs[sid] || 0;
-            var previousPrice = Math.max(1, price - change);
-            var previousPercent = change / previousPrice * 100;
-            var netOrders = (buys[sid] || 0) - (sells[sid] || 0);
-            var holdingChange = (holdingsAfter[sid] || 0) - (holdingsBefore[sid] || 0);
-            var holdingTotal = holdingsAfter[sid] || 0;
             var totalBuys = 0;
             var totalSells = 0;
             var upCount = 0;
             var downCount = 0;
-            var buyMajorityCount = 0;
-            var sellMajorityCount = 0;
-            var percentTotal = 0;
-            var priceTotal = 0;
             for (var i = 0; i < activeStocks.length; i++) {
                 var stockId = activeStocks[i].id;
-                var stockBuys = buys[stockId] || 0;
-                var stockSells = sells[stockId] || 0;
-                totalBuys += stockBuys;
-                totalSells += stockSells;
-                if (stockBuys > stockSells) buyMajorityCount++;
-                else if (stockSells > stockBuys) sellMajorityCount++;
-                priceTotal += prices[stockId];
-                var stockChange = previousDiffs[stockId] || 0;
-                var stockPreviousPrice = Math.max(1, prices[stockId] - stockChange);
-                percentTotal += stockChange / stockPreviousPrice * 100;
-                if (stockChange > 0) upCount++;
-                else if (stockChange < 0) downCount++;
+                totalBuys += buys[stockId] || 0;
+                totalSells += sells[stockId] || 0;
+                if ((previousDiffs[stockId] || 0) > 0) upCount++;
+                else if ((previousDiffs[stockId] || 0) < 0) downCount++;
             }
 
-            var marketIndex = percentTotal / activeStocks.length;
+            function percentageChange(percent) {
+                return Math.round(price * percent / 100);
+            }
+
             var delta;
-            var previous = recentChanges[sid] || [change];
-            function fixedOutcome(up) {
-                return up ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-            }
-            function percentOutcome(up) {
-                return Math.round(price * (up ? params.TAUX_HAUSSE : -params.TAUX_BAISSE) / 100);
-            }
-            function flowOutcome(amount) {
-                return netOrders > 0 ? amount : (netOrders < 0 ? -amount : 0);
-            }
-            function orderFlowOutcome(orderBalance, amount) {
-                return orderBalance > 0 ? amount : (orderBalance < 0 ? -amount : 0);
-            }
-            function targetId(slot) {
-                var id = targets[slot];
-                if (!id || prices[id] === undefined) throw new Error('Missing active target ' + slot + ' for ' + rule.id);
-                return id;
-            }
-            function didStockFall(stockId) {
-                return (previousDiffs[stockId] || 0) < 0;
-            }
-
             switch (rule.id) {
-                case 'N01':
-                    delta = upCount > activeStocks.length / 2 ? percentOutcome(true) :
-                        (downCount > activeStocks.length / 2 ? percentOutcome(false) : 0);
-                    break;
-                case 'N02':
-                    delta = percentOutcome(marketIndex > 0);
-                    break;
-                case 'N03':
-                    delta = upCount >= downCount ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N04':
-                    delta = upCount - downCount >= params.ECART_MIN_ENTREPRISES ? params.MONTANT_HAUSSE :
-                        (downCount - upCount >= params.ECART_MIN_ENTREPRISES ? -params.MONTANT_BAISSE : 0);
-                    break;
-                case 'N05':
-                    delta = marketIndex > params.SEUIL_MARCHE_HAUT ? percentOutcome(true) :
-                        (marketIndex < -params.SEUIL_MARCHE_BAS ? percentOutcome(false) : 0);
-                    break;
-                case 'N06':
-                    delta = totalBuys > totalSells ? percentOutcome(true) :
-                        (totalSells > totalBuys ? percentOutcome(false) : 0);
-                    break;
-                case 'N07':
-                    var indexStart = Math.max(0, marketIndexHistory.length - params.NB_TOURS);
-                    var indexWindow = marketIndexHistory.slice(indexStart);
-                    var indexAverage = indexWindow.length ? indexWindow.reduce(function(sum, value) { return sum + value; }, 0) / indexWindow.length : 0;
-                    delta = marketIndex > indexAverage ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N08':
-                    delta = percentOutcome((previousDiffs[targetId('A')] || 0) > 0);
-                    break;
-                case 'N09':
-                    delta = (buys[sid] || 0) > (buys[targetId('A')] || 0) ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N10':
-                    delta = (sells[sid] || 0) < (sells[targetId('A')] || 0) ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N11': {
-                    var compareId = targetId('A');
-                    var compareDiff = previousDiffs[compareId] || 0;
-                    var compareRate = compareDiff / Math.max(1, prices[compareId] - compareDiff) * 100;
-                    delta = previousPercent > compareRate ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                }
-                case 'N12': {
-                    var priceTarget = targetId('A');
-                    delta = (price[sid] - prices[priceTarget]) / Math.max(1, prices[priceTarget]) * 100 >= params.SEUIL_ECART_COURS ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                }
-                case 'N13':
-                    delta = didStockFall(targetId('A')) && (previousDiffs[targetId('B')] || 0) > 0 ?
-                        percentOutcome(true) : percentOutcome(false);
-                    break;
-                case 'N14': {
-                    var targetA = targetId('A');
-                    var targetB = targetId('B');
-                    delta = ((previousDiffs[targetA] || 0) + (previousDiffs[targetB] || 0)) / 2 > 0 ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                }
-                case 'N15':
-                    delta = (buys[sid] || 0) > (sells[sid] || 0) ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N16':
-                    delta = (buys[sid] || 0) === 0 ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N17':
-                    delta = (sells[sid] || 0) >= params.SEUIL_VENTES ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N18':
-                    delta = netOrders * params.MONTANT_PAR_ACTION;
-                    break;
-                case 'N19':
-                    delta = (buys[sid] || 0) + (sells[sid] || 0) >= params.SEUIL_VOLUME ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N20':
-                    delta = (buys[sid] || 0) - totalBuys / activeStocks.length >= params.ECART_MIN_ACTIONS ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N21':
-                    delta = totalBuys >= params.SEUIL_ACHATS_MIN && totalBuys >= params.MULTIPLICATEUR * totalSells ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N22':
-                    delta = (buys[sid] || 0) + (sells[sid] || 0) === 0 ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N23':
-                    delta = -holdingChange * params.MONTANT_PAR_ACTION;
-                    break;
-                case 'N24':
-                    delta = holdingTotal >= params.DETENTIONS_MIN && holdingTotal <= params.DETENTIONS_MAX ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N25':
-                    delta = holdingChange >= params.SEUIL_VARIATION_DETENTIONS ?
-                        -holdingChange * params.MONTANT_PAR_ACTION :
-                        (holdingChange <= -params.SEUIL_VARIATION_DETENTIONS ?
-                            -holdingChange * params.MONTANT_PAR_ACTION : -params.MONTANT_BAISSE);
-                    break;
-                case 'N26':
-                    delta = holdingTotal < params.SEUIL_DETENTIONS_BASSES ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N27':
-                    delta = holdingTotal === params.SEUIL_POSITION_NETTE ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N28':
-                    delta = holdingChange < 0 ? -holdingChange * params.MONTANT_PAR_ACTION : -params.MONTANT_BAISSE;
-                    break;
-                case 'N29':
-                    delta = holdingTotal >= params.DETENTIONS_MIN && holdingTotal <= params.DETENTIONS_MAX && holdingChange > 0 ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N30': {
-                    var sustainedUp = previous.length >= params.NB_TOURS && previous.slice(0, params.NB_TOURS).every(function(value) { return value > 0; });
-                    delta = flowOutcome(sustainedUp ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                }
-                case 'N31':
-                    delta = flowOutcome(didStockFall(sid) ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                case 'N32':
-                    delta = flowOutcome(previousPercent >= params.SEUIL_HAUSSE ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                case 'N33':
-                    delta = flowOutcome(change <= -params.SEUIL_BAISSE ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                case 'N34': {
-                    var sequence = previous.slice(0, params.NB_TOURS);
-                    var trendRun = sequence.length === params.NB_TOURS &&
-                        (sequence.every(function(value) { return value > 0; }) || sequence.every(function(value) { return value < 0; }));
-                    delta = flowOutcome(trendRun ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                }
-                case 'N35':
-                    delta = flowOutcome(Math.abs(previousPercent) > params.SEUIL_AMPLITUDE ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                case 'N36':
-                    delta = flowOutcome(change > 0 && previous[1] < 0 ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                case 'N37':
-                    delta = flowOutcome(price < params.SEUIL_COURS_BAS ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                case 'N38':
-                    delta = flowOutcome(price > params.SEUIL_COURS_HAUT ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                case 'N39':
-                    delta = flowOutcome(price >= params.COURS_MIN && price <= params.COURS_MAX ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                case 'N40':
-                    delta = percentOutcome(price < priceTotal / activeStocks.length);
-                    break;
-                case 'N41': {
-                    var relativeTarget = targetId('A');
-                    delta = price >= prices[relativeTarget] * (1 + params.SEUIL_ECART_COURS / 100) ?
-                        -params.MONTANT_BAISSE : params.MONTANT_HAUSSE;
-                    break;
-                }
-                case 'N42': {
-                    var previousClose = price - change;
-                    var crossedUp = change > 0 && previousClose < params.SEUIL_FRANCHISSEMENT && price >= params.SEUIL_FRANCHISSEMENT;
-                    delta = flowOutcome(crossedUp ? params.MONTANT_RENFORCE : params.MONTANT_BASE);
-                    break;
-                }
-                case 'N43': {
-                    var lowestPrice = Math.min.apply(null, activeStocks.map(function(stock) { return prices[stock.id]; }));
-                    delta = price === lowestPrice ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                }
-                case 'N44':
-                    delta = (buys[sid] || 0) === 0 && upCount > activeStocks.length / 2 ?
-                        percentOutcome(true) : percentOutcome(false);
-                    break;
-                case 'N45': {
-                    var buyTarget = targetId('A');
-                    delta = (buys[sid] || 0) > (buys[buyTarget] || 0) && didStockFall(buyTarget) ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                }
-                case 'N46':
-                    delta = totalSells === 0 && holdingTotal >= params.DETENTIONS_MIN && holdingTotal <= params.DETENTIONS_MAX ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N47': {
-                    var buyCompare = targetId('A');
-                    delta = (buys[buyCompare] || 0) > (buys[sid] || 0) && didStockFall(sid) ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                }
-                case 'N48':
-                    delta = didStockFall(targetId('A')) && (sells[sid] || 0) === 0 ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N49':
-                    delta = downCount > activeStocks.length / 2 && netOrders > 0 ?
-                        params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N50':
-                    delta = holdingChange < 0 && change > 0 ? params.MONTANT_HAUSSE : -params.MONTANT_BAISSE;
-                    break;
-                case 'N51':
-                    if ((context.turn || 1) < params.TOUR_BASCULE) {
-                        delta = flowOutcome(params.MONTANT_BASE);
-                    } else {
-                        delta = netOrders > 0 ? -params.MONTANT_RENFORCE :
-                            (netOrders < 0 ? params.MONTANT_RENFORCE : 0);
-                    }
-                    break;
-                case 'N52': {
-                    var orderThreshold = (context.turn || 1) < params.TOUR_BASCULE ?
-                        params.SEUIL_ORDRES_NETS : params.SEUIL_ACHATS_MIN;
-                    var orderAmount = (context.turn || 1) < params.TOUR_BASCULE ?
-                        params.MONTANT_BASE : params.MONTANT_RENFORCE;
-                    delta = netOrders >= orderThreshold ? orderAmount :
-                        (netOrders <= -orderThreshold ? -orderAmount : 0);
-                    break;
-                }
-                case 'N53':
-                    delta = netOrders > 0 ? params.MONTANT_BASE :
-                        (netOrders < 0 ? -params.MONTANT_BASE :
-                            ((context.turn || 1) >= params.TOUR_BASCULE && (buys[sid] || 0) + (sells[sid] || 0) === 0 ?
-                                -params.MONTANT_RENFORCE : 0));
-                    break;
-                case 'N54':
-                    delta = (context.turn || 1) < params.TOUR_BASCULE ?
-                        flowOutcome(params.MONTANT_BASE) :
-                        (netOrders > 0 ? percentOutcome(true) : (netOrders < 0 ? percentOutcome(false) : 0));
-                    break;
-                case 'N55': {
-                    var timedTarget = targetId('A');
-                    delta = (context.turn || 1) < params.TOUR_BASCULE ?
-                        ((buys[timedTarget] || 0) > (sells[timedTarget] || 0) ? params.MONTANT_BASE :
-                            ((sells[timedTarget] || 0) > (buys[timedTarget] || 0) ? -params.MONTANT_BASE : 0)) :
-                        (holdingTotal >= params.DETENTIONS_MIN && holdingTotal <= params.DETENTIONS_MAX ?
-                            params.MONTANT_RENFORCE : -params.MONTANT_BASE);
-                    break;
-                }
-                case 'N56': {
-                    var timedTrend = previousDiffs[targetId('A')] || 0;
-                    if ((context.turn || 1) < params.TOUR_BASCULE) {
-                        delta = timedTrend > 0 ? params.MONTANT_BASE : (timedTrend < 0 ? -params.MONTANT_BASE : 0);
-                    } else {
-                        delta = timedTrend > 0 ? -params.MONTANT_RENFORCE :
-                            (timedTrend < 0 ? params.MONTANT_RENFORCE : 0);
-                    }
-                    break;
-                }
-                case 'N57':
-                    if ((context.turn || 1) < params.TOUR_BASCULE) {
-                        delta = flowOutcome(params.MONTANT_BASE);
-                    } else {
-                        delta = buyMajorityCount > activeStocks.length / 2 ? params.MONTANT_RENFORCE :
-                            (sellMajorityCount > activeStocks.length / 2 ? -params.MONTANT_RENFORCE : 0);
-                    }
-                    break;
-                case 'N58':
-                    delta = price < params.SEUIL_COURS_BAS ?
-                        flowOutcome(params.MONTANT_BASE) : -flowOutcome(params.MONTANT_RENFORCE);
-                    break;
-                case 'N59':
-                    delta = flowOutcome(price < params.SEUIL_COURS_BAS ?
-                        params.MONTANT_BASE : params.MONTANT_RENFORCE);
-                    break;
-                case 'N60':
-                    delta = price < params.SEUIL_COURS_BAS ? flowOutcome(params.MONTANT_BASE) :
-                        (netOrders > 0 ? Math.round(price * params.TAUX_HAUSSE / 100) :
-                            (netOrders < 0 ? -Math.round(price * params.TAUX_BAISSE / 100) : 0));
-                    break;
-                case 'N61':
-                    delta = price >= params.COURS_MIN && price <= params.COURS_MAX ?
-                        flowOutcome(params.MONTANT_BASE) : -flowOutcome(params.MONTANT_RENFORCE);
-                    break;
-                case 'N62':
-                    if (price < params.SEUIL_COURS_BAS) {
-                        delta = flowOutcome(params.MONTANT_BASE);
-                    } else {
-                        delta = netOrders >= params.SEUIL_ORDRES_NETS ? params.MONTANT_RENFORCE :
-                            (netOrders <= -params.SEUIL_ORDRES_NETS ? -params.MONTANT_RENFORCE : 0);
-                    }
-                    break;
-                case 'N63':
-                    if ((buys[sid] || 0) + (sells[sid] || 0) === 0) {
-                        delta = price < params.SEUIL_COURS_BAS ?
-                            params.MONTANT_RENFORCE : -params.MONTANT_RENFORCE;
-                    } else {
-                        delta = price < params.SEUIL_COURS_BAS ?
-                            flowOutcome(params.MONTANT_BASE) : -flowOutcome(params.MONTANT_RENFORCE);
-                    }
-                    break;
-                case 'N64': {
-                    var targetOrderBalance = (buys[targetId('A')] || 0) - (sells[targetId('A')] || 0);
-                    var targetFlowAmount = price < params.SEUIL_COURS_BAS ?
-                        params.MONTANT_BASE : -params.MONTANT_RENFORCE;
-                    delta = orderFlowOutcome(targetOrderBalance, targetFlowAmount);
-                    break;
-                }
-                case 'N65':
-                    delta = holdingTotal < params.DETENTIONS_MIN ?
-                        flowOutcome(params.MONTANT_BASE) : -flowOutcome(params.MONTANT_RENFORCE);
-                    break;
-                case 'N66':
-                    if (holdingTotal < params.DETENTIONS_MIN) {
-                        delta = flowOutcome(params.MONTANT_BASE);
-                    } else if (holdingTotal <= params.DETENTIONS_MAX) {
-                        delta = flowOutcome(params.MONTANT_RENFORCE);
-                    } else {
-                        delta = -flowOutcome(params.MONTANT_RENFORCE);
-                    }
-                    break;
-                case 'N67': {
-                    var holdingsBeforeForCrossing = holdingsBefore[sid] || 0;
-                    var crossedHoldingThresholdUp = holdingChange > 0 &&
-                        holdingsBeforeForCrossing < params.DETENTIONS_MIN &&
-                        holdingTotal >= params.DETENTIONS_MIN;
-                    var crossedHoldingThresholdDown = holdingChange < 0 &&
-                        holdingsBeforeForCrossing >= params.DETENTIONS_MIN &&
-                        holdingTotal < params.DETENTIONS_MIN;
-                    delta = crossedHoldingThresholdUp ? params.MONTANT_RENFORCE :
-                        (crossedHoldingThresholdDown ? -params.MONTANT_RENFORCE : flowOutcome(params.MONTANT_BASE));
-                    break;
-                }
-                case 'N68':
-                    if ((buys[sid] || 0) + (sells[sid] || 0) === 0) {
-                        delta = holdingTotal < params.DETENTIONS_MIN ?
-                            params.MONTANT_RENFORCE : -params.MONTANT_RENFORCE;
-                    } else {
-                        delta = holdingTotal < params.DETENTIONS_MIN ?
-                            flowOutcome(params.MONTANT_BASE) : -flowOutcome(params.MONTANT_BASE);
-                    }
-                    break;
-                case 'N69':
-                    delta = holdingChange > 0 && holdingTotal >= params.DETENTIONS_MIN ?
-                        params.MONTANT_RENFORCE :
-                        (holdingChange < 0 && holdingTotal < params.DETENTIONS_MIN ?
-                            -params.MONTANT_RENFORCE : flowOutcome(params.MONTANT_BASE));
-                    break;
-                case 'N70':
-                    delta = holdingTotal < params.DETENTIONS_MAX ?
-                        flowOutcome(params.MONTANT_BASE) : -flowOutcome(params.MONTANT_RENFORCE);
-                    break;
-                case 'N71':
-                    delta = holdingTotal < params.DETENTIONS_MIN ?
-                        flowOutcome(params.MONTANT_RENFORCE) : flowOutcome(params.MONTANT_BASE);
+                case 'DG01':
+                    delta = upCount >= 4 ? percentageChange(20) :
+                        (downCount >= 4 ? percentageChange(-10) : 0);
+                    break;
+                case 'DG02':
+                    delta = percentageChange((previousDiffs.gamma || 0) > 0 ? 10 : -10);
+                    break;
+                case 'DG03':
+                    delta = -5 * ((holdingsAfter.gamma || 0) - (holdingsBefore.gamma || 0));
+                    break;
+                case 'DG04':
+                    delta = totalBuys > totalSells ? percentageChange(15) :
+                        (totalSells > totalBuys ? percentageChange(-15) : 0);
+                    break;
+                case 'DG05':
+                    var etaUnderSecret = (context.activeSecrets || []).some(function(secret) {
+                        return secret.stockId === 'eta' && context.turn > secret.activatedTurn &&
+                            context.turn <= secret.expiresAfterTurn;
+                    });
+                    delta = etaUnderSecret ? percentageChange(13) : -10;
+                    break;
+                case 'DG06':
+                    delta = (sells.zeta || 0) > (sells.delta || 0) ? 20 : -10;
+                    break;
+                case 'DG07':
+                    var etaHoldings = holdingsAfter.eta || 0;
+                    delta = etaHoldings >= 10 && etaHoldings <= 30 ? 15 : -10;
                     break;
                 default:
                     throw new Error('Unknown rule: ' + rule.id);
@@ -1602,6 +964,7 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                 params: params,
                 turn: data.turn,
                 maxTurns: data.maxTurns,
+                activeSecrets: data.activeSecrets || [],
                 holdingsBefore: getTotalHoldings(data.players),
                 holdingsAfter: holdingsAfter,
                 recentChanges: getRecentPriceChanges(data, activeStocks),
@@ -1812,6 +1175,7 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                         activeStocks: activeStocks,
                         turn: data.turn,
                         maxTurns: data.maxTurns,
+                        activeSecrets: data.activeSecrets || [],
                         holdingsBefore: holdingsBefore,
                         holdingsAfter: simHoldings,
                         recentChanges: recentChanges,
@@ -2041,6 +1405,10 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
             gameMasterRuleReveals = {};
             var botCount = parseInt(document.getElementById('bot-count').value);
             var scenarioId = document.getElementById('scenario-select').value || 'random';
+            if (!getScenarioPreset(scenarioId)) {
+                alert('Le scénario Aléatoire est temporairement indisponible. Choisissez Devil\'s Game.');
+                return;
+            }
 
             var playersObj = {};
             if (!hostOnly) {
@@ -2190,8 +1558,12 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                 return;
             }
             var scenarioId = roomData.scenarioId || 'random';
-            var scenario = scenarioId === 'random' ? null : getScenarioPreset(scenarioId);
-            if (scenarioId !== 'random' && !scenario) {
+            var scenario = getScenarioPreset(scenarioId);
+            if (!scenario) {
+                if (scenarioId === 'random') {
+                    alert("Le scénario Aléatoire est temporairement indisponible. Créez un nouveau salon et choisissez Devil's Game.");
+                    return;
+                }
                 alert("Le scénario sélectionné est introuvable. Revenez à l'accueil et choisissez-en un autre.");
                 return;
             }
@@ -2199,12 +1571,10 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                 alert('Ce scénario nécessite au moins ' + scenario.minParticipants + ' participants, bots compris.');
                 return;
             }
-            var stockCount = scenario ? scenario.stockCount : Math.min(8, Math.max(4, numPlayers));
+            var stockCount = scenario.stockCount;
             var startCash = stockCount >= 6 ? 1500 : 1000;
             var allowManipulation = roomData.allowManipulation !== false;
-            var gen = scenario ?
-                generateScenarioRuleSet(scenario, roomData.allowShort, roomData.maxTurns, numPlayers, startCash) :
-                generateRandomRuleSet(stockCount, roomData.allowShort, roomData.maxTurns, numPlayers, startCash);
+            var gen = generateScenarioRuleSet(scenario, roomData.allowShort, roomData.maxTurns, numPlayers, startCash);
             var ruleSet = gen.ruleSet;
             var ruleTargets = gen.ruleTargets;
             var ruleParams = gen.ruleParams;
@@ -2457,15 +1827,15 @@ N71||Sous le seuil de détention totale de {DETENTIONS_MIN}, les achats font mon
                 document.getElementById('display-room-code').innerText = roomCode;
                 var players = Object.values(roomData.players || {});
                 var scenarioId = roomData.scenarioId || 'random';
-                var selectedScenario = scenarioId === 'random' ? null : getScenarioPreset(scenarioId);
+                var selectedScenario = getScenarioPreset(scenarioId);
                 var scenarioName = selectedScenario ? selectedScenario.title :
-                    (scenarioId === 'random' ? 'Aléatoire' : 'Scénario indisponible');
-                var previewStocks = selectedScenario ? selectedScenario.stockCount : Math.min(8, Math.max(4, players.length));
+                    (scenarioId === 'random' ? 'Aléatoire (indisponible)' : 'Scénario indisponible');
+                var previewStocks = selectedScenario ? selectedScenario.stockCount : '—';
                 var modeTxt = roomData.allowShort ? 'Short : OUI' : 'Short : NON';
                 var manipTxt = roomData.allowManipulation === false ? 'Manipulation : NON' : 'Manipulation : OUI';
                 var transfersTxt = roomData.allowTransfers === false ? 'Transferts : NON' : 'Transferts : OUI';
                 var timeTxt = roomData.turnDuration > 0 ? ('Chrono : ' + (roomData.turnDuration / 60) + ' min') : 'Chrono : Illimité';
-                document.getElementById('lobby-settings-summary').innerHTML = '<span class="tag-mode">' + scenarioName + '</span> <span class="tag-mode">' + previewStocks + ' entreprises</span> <span class="tag-mode">' + modeTxt + '</span> <span class="tag-mode">' + manipTxt + '</span> <span class="tag-mode">' + transfersTxt + '</span> <span class="tag-mode">' + timeTxt + '</span>';
+                document.getElementById('lobby-settings-summary').innerHTML = '<span class="tag-mode">' + scenarioName + '</span> <span class="tag-mode">' + previewStocks + (selectedScenario ? ' entreprises' : ' entreprise(s)') + '</span> <span class="tag-mode">' + modeTxt + '</span> <span class="tag-mode">' + manipTxt + '</span> <span class="tag-mode">' + transfersTxt + '</span> <span class="tag-mode">' + timeTxt + '</span>';
 
                 var lobbyHostLabel = document.getElementById('lobby-host-label');
                 if (roomData.hostOnly) {
