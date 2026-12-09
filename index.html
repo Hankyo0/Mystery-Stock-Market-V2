@@ -2037,7 +2037,7 @@ DG07||Si les détentions totales d'Êta après les ordres sont comprises entre 1
             var hiddenPeriods = source.secretHistory && source.secretHistory[stockId];
             if (hiddenPeriods) {
                 for (var i = 0; i < hiddenPeriods.length; i++) {
-                    if (turnIdx >= hiddenPeriods[i].fromTurn && turnIdx <= hiddenPeriods[i].throughTurn) return true;
+                    if (turnIdx >= hiddenPeriods[i].fromTurn && turnIdx < hiddenPeriods[i].throughTurn) return true;
                 }
             }
             var activeSecret = getActiveSecretForStock(stockId, source);
@@ -2049,18 +2049,16 @@ DG07||Si les détentions totales d'Êta après les ordres sont comprises entre 1
             return turnIdx >= firstHiddenTurn;
         }
 
-        function inspectPoint(stockId, turnIdx, isLivePoint) {
-            if (!isLivePoint && isSecretHistoryHidden(stockId, turnIdx)) return;
+        function inspectPoint(stockId, turnIdx) {
+            if (isSecretHistoryHidden(stockId, turnIdx)) return;
             var history = roomData.history || new Array(roomData.prices);
             var buyHist = roomData.buyHistory || new Array(makeStockObj(0));
             var sellHist = roomData.sellHistory || new Array(makeStockObj(0));
-            var price = isLivePoint ? roomData.prices[stockId] : history[turnIdx][stockId];
+            var price = history[turnIdx][stockId];
             var tipEl = document.getElementById('tip-' + stockId);
             if (!tipEl) return;
 
-            if (isLivePoint) {
-                tipEl.innerHTML = '<span><strong>T' + turnIdx + '</strong> • Cours actuel : <strong>' + price + ' €</strong></span>';
-            } else if (turnIdx === 0) {
+            if (turnIdx === 0) {
                 tipEl.innerHTML = '<span><strong>Tour 0</strong> (Départ)</span><span>Cours : <strong>' + price + ' €</strong></span>';
             } else {
                 var prevPrice = history[turnIdx - 1][stockId];
@@ -2094,13 +2092,8 @@ DG07||Si les détentions totales d'Êta après les ordres sont comprises entre 1
                 var points = [];
                 for (var h = 0; h <= lastAxisIndex; h++) {
                     if (!isSecretHistoryHidden(st.id, h)) {
-                        points.push({ turn: h, value: history[h][st.id], live: false });
+                        points.push({ turn: h, value: history[h][st.id] });
                     }
-                }
-                var lastPointIsLive = false;
-                if (!secretActive && lastAxisIndex >= 0 && isSecretHistoryHidden(st.id, lastAxisIndex)) {
-                    points.push({ turn: lastAxisIndex, value: roomData.prices[st.id], live: true });
-                    lastPointIsLive = true;
                 }
                 var vals = points.map(function(point) { return point.value; });
 
@@ -2145,7 +2138,7 @@ DG07||Si les détentions totales d'Êta après les ordres sont comprises entre 1
                     var chartPoint = points[idx2];
                     var cx = getX(chartPoint.turn), cy = getY(chartPoint.value);
                     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + st.hex + '" stroke="#0f172a" stroke-width="1.5"/>';
-                    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="13" fill="transparent" class="pt-hit" onmouseover="inspectPoint(\'' + st.id + '\',' + chartPoint.turn + ',' + chartPoint.live + ')" onclick="inspectPoint(\'' + st.id + '\',' + chartPoint.turn + ',' + chartPoint.live + ')"/>';
+                    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="13" fill="transparent" class="pt-hit" onmouseover="inspectPoint(\'' + st.id + '\',' + chartPoint.turn + ')" onclick="inspectPoint(\'' + st.id + '\',' + chartPoint.turn + ')"/>';
                 }
                 svg += '</svg>';
 
@@ -2159,15 +2152,12 @@ DG07||Si les détentions totales d'Êta après les ordres sont comprises entre 1
                     ? lastPrice - previousPoint.value
                     : 0;
                 var hasVisibleCurrentDiff = lastPoint.turn === lastAxisIndex &&
-                    !lastPointIsLive &&
                     !isSecretHistoryHidden(st.id, lastPoint.turn - 1);
                 if (secretActive) diffBadge = '<span>???</span>';
                 else if (!hasVisibleCurrentDiff) diffBadge = '<span>—</span>';
                 var lastB = (buyHistory && buyHistory[lastPoint.turn]) ? buyHistory[lastPoint.turn][st.id] : 0;
                 var lastS = (sellHistory && sellHistory[lastPoint.turn]) ? sellHistory[lastPoint.turn][st.id] : 0;
-                var defaultTip = lastPoint.live
-                    ? '<span><strong>T' + lastPoint.turn + '</strong> • Cours actuel : <strong>' + lastPrice + ' €</strong></span>'
-                    : lastPoint.turn === 0
+                var defaultTip = lastPoint.turn === 0
                     ? '<span><strong>Tour 0</strong> (Départ)</span><span>Cours : <strong>' + lastPrice + ' €</strong></span>'
                     : '<span><strong>T' + lastPoint.turn + '</strong> • <strong>' + lastPrice + '€</strong>' +
                         (lastPoint.turn > 0 && !isSecretHistoryHidden(st.id, lastPoint.turn - 1)
@@ -2691,8 +2681,8 @@ DG07||Si les détentions totales d'Êta après les ordres sont comprises entre 1
                     throughTurn: closingTurn + 2
                 };
                 var overlappingPeriod = hiddenPeriods.find(function(period) {
-                    return period.fromTurn <= newHiddenPeriod.throughTurn + 1 &&
-                        period.throughTurn >= newHiddenPeriod.fromTurn - 1;
+                    return period.fromTurn <= newHiddenPeriod.throughTurn &&
+                        period.throughTurn >= newHiddenPeriod.fromTurn;
                 });
                 if (overlappingPeriod) {
                     overlappingPeriod.fromTurn = Math.min(overlappingPeriod.fromTurn, newHiddenPeriod.fromTurn);
